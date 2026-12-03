@@ -8,7 +8,12 @@ function main() {
 		if (!value.includes("reservenow")) return null;
 		try {
 			const url = new URL(value, window.location.href);
-			if (url.origin !== window.location.origin || !/^\/reservenow\/?$/.test(url.pathname) || url.hash) return null;
+			if (
+				url.origin !== window.location.origin ||
+				!/^\/reservenow\/?$/.test(url.pathname) ||
+				url.hash
+			)
+				return null;
 			const params = new URLSearchParams({ p: "base", c: "search", fo: "true" });
 			for (const [key, value] of url.searchParams) {
 				if (key !== "p" && key !== "c" && key !== "fo") params.append(key, value);
@@ -437,7 +442,8 @@ function main() {
 		document.addEventListener("click", function (e) {
 			// Booking and other delegated handlers may already own this click.
 			// Modified clicks should retain the browser's native new-tab behaviour.
-			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+				return;
 			const link = e.target.closest("a");
 
 			if (!link) return; // Ignore clicks not on <a> elements
@@ -2658,26 +2664,43 @@ function main() {
 
 			sections.forEach((section) => {
 				if (section._aethosGalleryText) return;
-				const owned = (selector) => [...section.querySelectorAll(selector)].filter((el) => el.closest(sectionSelector) === section);
+				const owned = (selector) =>
+					[...section.querySelectorAll(selector)].filter(
+						(el) => el.closest(sectionSelector) === section,
+					);
 				const slider = owned(".gallery-text_slider")[0];
 				const list = owned(".gallery-text_list")[0];
 				const gallery = owned(".gallery-text_gallery")[0];
 				if (!slider || !list || !gallery) return;
 				const source = owned("[data-gallery-text-source]")[0];
-				const visibleSlide = (slide) => !slide.hidden && !slide.classList.contains("w-condition-invisible") && getComputedStyle(slide).display !== "none";
-				const sourceSlides = source ? [...source.querySelectorAll(slideSelector)].filter((slide) =>
-					slide.closest(sectionSelector) === section && !slide.parentElement.closest(slideSelector) && visibleSlide(slide),
-				) : [];
+				const visibleSlide = (slide) =>
+					!slide.hidden &&
+					!slide.classList.contains("w-condition-invisible") &&
+					getComputedStyle(slide).display !== "none";
+				const sourceSlides = source
+					? [...source.querySelectorAll(slideSelector)].filter(
+							(slide) =>
+								slide.closest(sectionSelector) === section &&
+								!slide.parentElement.closest(slideSelector) &&
+								visibleSlide(slide),
+						)
+					: [];
 				if (sourceSlides.length) list.replaceChildren(...sourceSlides);
 				if (source) source.hidden = true;
-				const slides = [...list.children].filter((slide) => slide.matches(slideSelector) && visibleSlide(slide));
+				const slides = [...list.children].filter(
+					(slide) => slide.matches(slideSelector) && visibleSlide(slide),
+				);
 				// Hidden authored slides must be excluded from both Splide's index and the flex layout.
-				[...list.children].filter((slide) => slide.matches(slideSelector) && !visibleSlide(slide))
+				[...list.children]
+					.filter((slide) => slide.matches(slideSelector) && !visibleSlide(slide))
 					.forEach((slide) => slide.classList.remove("splide__slide"));
 				let pagination = owned(".gallery-text_pagination")[0];
-				const originalCaptions = new Map(owned(captionSelector).map((caption) =>
-					[caption, { inert: caption.inert, ariaHidden: caption.getAttribute("aria-hidden") }],
-				));
+				const originalCaptions = new Map(
+					owned(captionSelector).map((caption) => [
+						caption,
+						{ inert: caption.inert, ariaHidden: caption.getAttribute("aria-hidden") },
+					]),
+				);
 				const restoreCaptions = () => {
 					originalCaptions.forEach((original, caption) => {
 						caption.inert = original.inert;
@@ -2703,7 +2726,11 @@ function main() {
 					section.hidden = false;
 					section.removeAttribute("data-gallery-text-empty");
 				}
-				if (slides.length < 2 || typeof Splide !== "function" || aethos.settings.dev.splide === false) {
+				if (
+					slides.length < 2 ||
+					typeof Splide !== "function" ||
+					aethos.settings.dev.splide === false
+				) {
 					fallback();
 					return;
 				}
@@ -2712,7 +2739,8 @@ function main() {
 				if (!pagination || pagination.tagName !== "UL") {
 					const replacement = document.createElement("ul");
 					if (pagination) {
-						for (const { name, value } of [...pagination.attributes]) replacement.setAttribute(name, value);
+						for (const { name, value } of [...pagination.attributes])
+							replacement.setAttribute(name, value);
 						pagination.replaceWith(replacement);
 					}
 					pagination = replacement;
@@ -2728,11 +2756,19 @@ function main() {
 					button.type = "button";
 					button.className = `splide__arrow splide__arrow--${direction}`;
 					button.setAttribute("aria-label", direction === "prev" ? "Previous slide" : "Next slide");
-					button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.9939 11.9938L13.5689 19.9876L13.0001 19.3752L19.8563 11.9938L13.0001 4.61234L13.5689 4L20.9939 11.9938Z M20.547 11.5574L20.5471 11.5946V12.3879L3 12.3878L3.00001 11.5574L20.547 11.5574Z"/></svg>';
+					button.innerHTML =
+						'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.9939 11.9938L13.5689 19.9876L13.0001 19.3752L19.8563 11.9938L13.0001 4.61234L13.5689 4L20.9939 11.9938Z M20.547 11.5574L20.5471 11.5946V12.3879L3 12.3878L3.00001 11.5574L20.547 11.5574Z"/></svg>';
 					arrows.append(button);
 				}
 				slider.append(arrows);
-				const state = { splide: null, dragging: false, moving: false, current: null, frame: 0, destroyed: false };
+				const state = {
+					splide: null,
+					dragging: false,
+					moving: false,
+					current: null,
+					frame: 0,
+					destroyed: false,
+				};
 				section._aethosGalleryText = state;
 				const allCaptions = () => owned(captionSelector);
 				const hideCaptions = () => {
@@ -2751,7 +2787,10 @@ function main() {
 					gallery.style.setProperty("--gallery-text-media-height", `${height.toFixed(3)}px`);
 					gallery.style.setProperty("--gallery-text-frame-width", `${frame.width.toFixed(3)}px`);
 					const touchControls = window.matchMedia("(max-width:767px), (hover:none)").matches;
-					gallery.style.setProperty("--gallery-text-controls-height", `${Math.max(touchControls ? 44 : 32, pagination.offsetHeight)}px`);
+					gallery.style.setProperty(
+						"--gallery-text-controls-height",
+						`${Math.max(touchControls ? 44 : 32, pagination.offsetHeight)}px`,
+					);
 					const area = gallery.getBoundingClientRect();
 					const gap = parseFloat(getComputedStyle(slides[0]).marginRight) || 0;
 					const leftCentre = (area.left + Math.max(area.left, frame.left - gap)) / 2;
@@ -2765,11 +2804,16 @@ function main() {
 						if (state.destroyed || state.dragging || state.moving) return;
 						const frame = slider.getBoundingClientRect();
 						const centre = frame.left + frame.width / 2;
-						state.current = owned(slideSelector).filter((slide) => slide.closest(".gallery-text_list") === list && visibleSlide(slide))
+						state.current = owned(slideSelector)
+							.filter(
+								(slide) => slide.closest(".gallery-text_list") === list && visibleSlide(slide),
+							)
 							.reduce((nearest, slide) => {
 								const rect = slide.getBoundingClientRect();
 								const distance = Math.abs(rect.left + rect.width / 2 - centre);
-								return rect.width && (!nearest || distance < nearest.distance) ? { slide, distance } : nearest;
+								return rect.width && (!nearest || distance < nearest.distance)
+									? { slide, distance }
+									: nearest;
 							}, null)?.slide;
 						hideCaptions();
 						const caption = state.current?.querySelector(captionSelector);
@@ -2783,9 +2827,15 @@ function main() {
 				};
 				const hover = (event) => {
 					const frame = slider.getBoundingClientRect();
-					const height = parseFloat(gallery.style.getPropertyValue("--gallery-text-media-height")) || 0;
+					const height =
+						parseFloat(gallery.style.getPropertyValue("--gallery-text-media-height")) || 0;
 					const overImage = event.clientY >= frame.top && event.clientY <= frame.top + height;
-					const direction = overImage && event.clientX < frame.left ? "previous" : overImage && event.clientX > frame.right ? "next" : "";
+					const direction =
+						overImage && event.clientX < frame.left
+							? "previous"
+							: overImage && event.clientX > frame.right
+								? "next"
+								: "";
 					if (direction) section.setAttribute("data-gallery-text-hover", direction);
 					else section.removeAttribute("data-gallery-text-hover");
 				};
@@ -2794,7 +2844,8 @@ function main() {
 					if (event.defaultPrevented || state.dragging || state.moving) return;
 					const image = event.target.closest(".amenity-gallery-slide_media");
 					const slide = image?.closest(slideSelector);
-					if (!slide || slide.closest(sectionSelector) !== section || slide === state.current) return;
+					if (!slide || slide.closest(sectionSelector) !== section || slide === state.current)
+						return;
 					const frame = slider.getBoundingClientRect();
 					const rect = slide.getBoundingClientRect();
 					event.preventDefault();
@@ -2813,36 +2864,74 @@ function main() {
 					window.removeEventListener("resize", settle);
 					arrows.remove();
 					delete section._aethosGalleryText;
-					if (aethos.splides) aethos.splides = aethos.splides.filter((instance) => instance !== state.splide);
+					if (aethos.splides)
+						aethos.splides = aethos.splides.filter((instance) => instance !== state.splide);
 					fallback();
 				};
-				state.destroy = () => { try { state.splide?.destroy(true); } finally { cleanup(); } };
+				state.destroy = () => {
+					try {
+						state.splide?.destroy(true);
+					} finally {
+						cleanup();
+					}
+				};
 				try {
 					slider.setAttribute("tabindex", "-1");
 					const heading = owned(".gallery-text_header h2")[0];
 					const label = heading?.textContent.trim() || "Gallery";
 					section.setAttribute("data-gallery-text-ready", "");
 					hideCaptions();
-					initializeSplide(slider, null, null, {
-						type: "loop", perPage: 1, perMove: 1, autoWidth: false, focus: "center", trimSpace: false,
-						drag: true, snap: true, autoplay: false, pagination: true, arrows: true, updateOnMove: false,
-						waitForTransition: true, speed: 500, gap: "2rem", label,
-						breakpoints: { 767: { gap: "1rem" } },
-						reducedMotion: { speed: 0, rewindSpeed: 0, autoplay: false },
-					}, (instance) => {
-						state.splide = instance;
-						// `drag` also fires for vertical page scrolling; `dragging` confirms slider movement.
-						instance.on("dragging", () => {
-							if (!state.dragging) { state.dragging = true; hideCaptions(); }
-						});
-						instance.on("move scroll", () => { state.moving = true; hideCaptions(); });
-						instance.on("dragged", () => {
-							if (state.dragging) { state.dragging = false; settle(); }
-						});
-						instance.on("moved scrolled", () => { state.moving = false; settle(); });
-						instance.on("mounted resized refresh", settle);
-						instance.on("destroy", cleanup);
-					});
+					initializeSplide(
+						slider,
+						null,
+						null,
+						{
+							type: "loop",
+							perPage: 1,
+							perMove: 1,
+							autoWidth: false,
+							focus: "center",
+							trimSpace: false,
+							drag: true,
+							snap: true,
+							autoplay: false,
+							pagination: true,
+							arrows: true,
+							updateOnMove: false,
+							waitForTransition: true,
+							speed: 500,
+							gap: "2rem",
+							label,
+							breakpoints: { 767: { gap: "1rem" } },
+							reducedMotion: { speed: 0, rewindSpeed: 0, autoplay: false },
+						},
+						(instance) => {
+							state.splide = instance;
+							// `drag` also fires for vertical page scrolling; `dragging` confirms slider movement.
+							instance.on("dragging", () => {
+								if (!state.dragging) {
+									state.dragging = true;
+									hideCaptions();
+								}
+							});
+							instance.on("move scroll", () => {
+								state.moving = true;
+								hideCaptions();
+							});
+							instance.on("dragged", () => {
+								if (state.dragging) {
+									state.dragging = false;
+									settle();
+								}
+							});
+							instance.on("moved scrolled", () => {
+								state.moving = false;
+								settle();
+							});
+							instance.on("mounted resized refresh", settle);
+							instance.on("destroy", cleanup);
+						},
+					);
 					gallery.addEventListener("pointermove", hover);
 					gallery.addEventListener("pointerleave", leave);
 					gallery.addEventListener("click", clickPreview);
@@ -2857,7 +2946,11 @@ function main() {
 					aethos.splides.push(state.splide);
 					settle();
 				} catch (error) {
-					try { state.splide?.destroy(true); } catch (_) { /* Partially mounted library. */ }
+					try {
+						state.splide?.destroy(true);
+					} catch (_) {
+						/* Partially mounted library. */
+					}
 					cleanup();
 					console.warn("Gallery plus text kept its readable fallback:", error);
 				}
@@ -4488,33 +4581,36 @@ function main() {
 
 	// Replace listing links
 	aethos.functions.listingLinks = function () {
-		document
-			.querySelectorAll("a[aethos-destination-slug]") // Select all links with the attribute
-			.forEach((link) => {
-				const destinationSlug = link.getAttribute("aethos-destination-slug");
-				if (destinationSlug) {
-					const currentHref = link.getAttribute("href");
+		const page = aethos.helpers.splitLanguagePath(window.location.pathname);
 
-					// Ignore external links
-					if (!currentHref.startsWith("/") && !currentHref.startsWith(window.location.origin)) {
-						return;
-					}
+		document.querySelectorAll("a[aethos-destination-slug][href]").forEach((link) => {
+			const destination = link.getAttribute("aethos-destination-slug");
+			const href = link.getAttribute("href");
+			if (!destination || !/^(?:\/|https?:\/\/)/i.test(href)) return;
 
-					// Extract the last segment of the URL
-					const slug = currentHref.split("/").pop();
+			let url;
+			try {
+				url = new URL(href, window.location.href);
+			} catch {
+				return;
+			}
+			if (url.origin !== window.location.origin) return;
 
-					// Check if the link is for experiences, happenings, or wellness
-					if (currentHref.startsWith("/listings/")) {
-						const updatedHref = `/listing?slug=${slug}&dest=${destinationSlug}`;
-						link.setAttribute("href", updatedHref);
-					} else {
-						// For other links, append the destination parameter
-						const updatedHref = new URL(currentHref, window.location.origin);
-						updatedHref.searchParams.set("dest", destinationSlug);
-						link.setAttribute("href", updatedHref.pathname + updatedHref.search);
-					}
+			const target = aethos.helpers.splitLanguagePath(url.pathname);
+			const listing = target.path.match(/^\/listings\/([^/]+)\/?$/);
+			if (listing) {
+				let slug;
+				try {
+					slug = decodeURIComponent(listing[1]);
+				} catch {
+					return;
 				}
-			});
+				url.pathname = (target.prefix || page.prefix) + "/listing";
+				url.searchParams.set("slug", slug);
+			}
+			url.searchParams.set("dest", destination);
+			link.setAttribute("href", url.pathname + url.search + url.hash);
+		});
 	};
 
 	// Hidden form fields
@@ -6233,8 +6329,18 @@ function main() {
 				// Ordinary anchors must not inherit booking state from the page URL.
 				if (value.startsWith("#") && !marker && !fragment) return null;
 				// Explicit fragment options outrank any remembered state before #.
-				const params = marker ? new URLSearchParams(marker[1] || "") : fragment ? new URLSearchParams(fragment[1]) : url.searchParams;
-				if (!marker && (params.get("p") !== "base" || params.get("c") !== "search" || params.get("fo") !== "true")) return null;
+				const params = marker
+					? new URLSearchParams(marker[1] || "")
+					: fragment
+						? new URLSearchParams(fragment[1])
+						: url.searchParams;
+				if (
+					!marker &&
+					(params.get("p") !== "base" ||
+						params.get("c") !== "search" ||
+						params.get("fo") !== "true")
+				)
+					return null;
 				const rateId = params.get("pr");
 				const propertyId = params.get("propertyId");
 				const promoCode = params.has("promoCode") ? params.get("promoCode") : params.get("pc");
@@ -6244,9 +6350,11 @@ function main() {
 				if (promoCode !== null) options.promoCode = promoCode;
 				// Native arrivals keep their original recognition rules; HC owns
 				// interpreting those URLs. Validate optional API fields on clicks.
-				const valid = (rateId === null || /^\d+$/.test(rateId)) &&
-					(nativeArrival || ((propertyId === null || propertyId.trim().length > 0) &&
-						(promoCode === null || promoCode.trim().length > 0)));
+				const valid =
+					(rateId === null || /^\d+$/.test(rateId)) &&
+					(nativeArrival ||
+						((propertyId === null || propertyId.trim().length > 0) &&
+							(promoCode === null || promoCode.trim().length > 0)));
 				return { url, rateId, options, valid, marker: Boolean(marker) };
 			} catch {
 				return null;
@@ -6264,10 +6372,12 @@ function main() {
 				href = shortLink;
 				(link || button).setAttribute("href", href);
 			}
-			if (link && (link.hasAttribute("download") || (link.target && link.target !== "_self"))) return null;
+			if (link && (link.hasAttribute("download") || (link.target && link.target !== "_self")))
+				return null;
 			const booking = getBookingLink(href);
 			if (booking) {
-				const samePage = booking.url.origin === window.location.origin &&
+				const samePage =
+					booking.url.origin === window.location.origin &&
 					booking.url.pathname.replace(/\/+$/, "") === window.location.pathname.replace(/\/+$/, "");
 				// Explicit URLs outrank reservenow: another page/hotel must navigate,
 				// and an invalid explicit rate must not fall back to generic booking.
@@ -6293,7 +6403,10 @@ function main() {
 		}
 
 		let markerArrivalVersion = 0;
-		async function openBooking(booking, { reason = "click", suppressLoading = true, isCurrent } = {}) {
+		async function openBooking(
+			booking,
+			{ reason = "click", suppressLoading = true, isCurrent } = {},
+		) {
 			if (booking?.marker) clearNativeOpeningState();
 			if (suppressLoading && typeof aethos?.functions?.showHC === "function") {
 				aethos.functions.showHC(false);
@@ -6305,14 +6418,23 @@ function main() {
 			if (isCurrent && !isCurrent()) return false;
 			if (ok && window.__HC__?.ibe?.search) {
 				const options = booking?.options;
-				hcLog("opening HC", { reason, rateId: options?.promotionalRateId || null, propertyId: options?.propertyId || null });
+				hcLog("opening HC", {
+					reason,
+					rateId: options?.promotionalRateId || null,
+					propertyId: options?.propertyId || null,
+				});
 				if (options && Object.keys(options).length) window.__HC__.ibe.search(options);
 				else window.__HC__.ibe.search();
 				// Automatic opens leave an existing intro visibility guard alone.
-				if (suppressLoading && typeof aethos?.functions?.showHC === "function") aethos.functions.showHC(true);
+				if (suppressLoading && typeof aethos?.functions?.showHC === "function")
+					aethos.functions.showHC(true);
 				return true;
 			}
-			hcLog("open: HC not ready; not opening", { reason, ok, hasSearch: Boolean(window.__HC__?.ibe?.search) });
+			hcLog("open: HC not ready; not opening", {
+				reason,
+				ok,
+				hasSearch: Boolean(window.__HC__?.ibe?.search),
+			});
 			return false;
 		}
 
@@ -6326,10 +6448,10 @@ function main() {
 				return true;
 			}
 			void openBooking(booking, {
-				reason: "fragment-arrival", suppressLoading: false,
+				reason: "fragment-arrival",
+				suppressLoading: false,
 				isCurrent: () => version === markerArrivalVersion,
-			})
-				.catch((err) => hcLog("fragment arrival: failed to open", err));
+			}).catch((err) => hcLog("fragment arrival: failed to open", err));
 			return true;
 		}
 
@@ -6406,7 +6528,16 @@ function main() {
 			async (e) => {
 				// Normalise dynamic shortcuts even when the browser owns the click.
 				const trigger = getBookingTrigger(e.target);
-				if (!trigger || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+				if (
+					!trigger ||
+					e.defaultPrevented ||
+					e.button !== 0 ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.shiftKey ||
+					e.altKey
+				)
+					return;
 
 				hcLog("click: reserve button", {
 					href: trigger.href || null,
@@ -6491,7 +6622,12 @@ function main() {
 		window.addEventListener("hashchange", (event) => {
 			const next = new URL(event.newURL);
 			// Multiple hash assignments can queue events for an obsolete marker.
-			if (next.origin !== window.location.origin || next.pathname !== window.location.pathname || next.hash !== window.location.hash) return;
+			if (
+				next.origin !== window.location.origin ||
+				next.pathname !== window.location.pathname ||
+				next.hash !== window.location.hash
+			)
+				return;
 			openMarkerFromLocation(event.newURL);
 		});
 		if (!openMarkerFromLocation(hotelChampEntryUrl)) {
@@ -7120,7 +7256,8 @@ function main() {
 		function openPopup(popupEl, id) {
 			// Enquiries own focus and scrolling until closed; skip this promotional display.
 			if (aethos.proposalModal?.open || aethos.proposalModal?.pending) return;
-			aethos.helpers.closePromoForProposal = () => new Promise(resolve => closePopup(id, { onClosed: resolve }));
+			aethos.helpers.closePromoForProposal = () =>
+				new Promise((resolve) => closePopup(id, { onClosed: resolve }));
 			holder.appendChild(popupEl);
 
 			popupEl.addEventListener(
@@ -7232,7 +7369,9 @@ function main() {
 		function closePopup(id, { onClosed } = {}) {
 			aethos.helpers.closePromoForProposal = null;
 			let resolveClosing;
-			aethos.helpers.promoClosePromise = new Promise(resolve => { resolveClosing = resolve; });
+			aethos.helpers.promoClosePromise = new Promise((resolve) => {
+				resolveClosing = resolve;
+			});
 			const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 			document.documentElement.classList.remove("promopop-open");
@@ -7404,12 +7543,12 @@ function main() {
 	aethos.functions.proposalModal = function () {
 		if (aethos.proposalModal) return aethos.proposalModal;
 		const section = document.querySelector('[data-proposal-modal="enabled"]');
-		if (!section || !section.id || !('inert' in HTMLElement.prototype)) return;
+		if (!section || !section.id || !("inert" in HTMLElement.prototype)) return;
 		// Designer can reinitialise the site namespace while an embed is still loading.
 		if (section._aethosProposalModal) return (aethos.proposalModal = section._aethosProposalModal);
-		if (getComputedStyle(section).getPropertyValue('--proposal-modal-ready').trim() !== '1') return;
-		const content = section.querySelector('[data-proposal-modal-content]');
-		if (!content || section.querySelector('form.proposal-form')) return;
+		if (getComputedStyle(section).getPropertyValue("--proposal-modal-ready").trim() !== "1") return;
+		const content = section.querySelector("[data-proposal-modal-content]");
+		if (!content || section.querySelector("form.proposal-form")) return;
 		const state = { open: false, ready: false };
 		aethos.proposalModal = state;
 		section._aethosProposalModal = state;
@@ -7420,51 +7559,101 @@ function main() {
 		const inertState = new Map();
 		const originalParent = content.parentNode;
 		const originalNext = content.nextSibling;
-		const heading = section.querySelector('h2,h3,h1');
-		const visible = (el) => !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
-		const focusable = (root) => [...root.querySelectorAll('a[href],button,input,select,textarea,iframe,[tabindex]')]
-			.filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && visible(el));
-		const isTargetHash = () => { try { return decodeURIComponent(location.hash.slice(1)) === section.id; } catch { return false; } };
-		const busy = () => [document.documentElement,document.body].some(el=>el.matches('.promopop-open,.nav-open,.dest-nav-open,.club-nav-open,.booking-open,.lang-open,.lang-switcher-open')) ||
-			!!document.querySelector('.booking_dd-toggle.w--open,.lang-switcher_dd-toggle.w--open') ||
-			[...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(el => el !== overlay && !overlay?.contains(el) && visible(el) && getComputedStyle(el).opacity !== '0');
+		const heading = section.querySelector("h2,h3,h1");
+		const visible = (el) =>
+			!!el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+		const focusable = (root) =>
+			[...root.querySelectorAll("a[href],button,input,select,textarea,iframe,[tabindex]")].filter(
+				(el) => el.tabIndex >= 0 && !el.disabled && !el.closest("[inert]") && visible(el),
+			);
+		const isTargetHash = () => {
+			try {
+				return decodeURIComponent(location.hash.slice(1)) === section.id;
+			} catch {
+				return false;
+			}
+		};
+		const busy = () =>
+			[document.documentElement, document.body].some((el) =>
+				el.matches(
+					".promopop-open,.nav-open,.dest-nav-open,.club-nav-open,.booking-open,.lang-open,.lang-switcher-open",
+				),
+			) ||
+			!!document.querySelector(".booking_dd-toggle.w--open,.lang-switcher_dd-toggle.w--open") ||
+			[...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(
+				(el) =>
+					el !== overlay &&
+					!overlay?.contains(el) &&
+					visible(el) &&
+					getComputedStyle(el).opacity !== "0",
+			);
 		function calendarWidget() {
 			if (!lastDateInput || !content.contains(lastDateInput)) return null;
 			const jq = window.TS?.jQuery;
 			if (!jq?.fn?.datepicker) return null;
-			try { return jq(lastDateInput).datepicker('widget')[0] || null; } catch { return null; }
+			try {
+				return jq(lastDateInput).datepicker("widget")[0] || null;
+			} catch {
+				return null;
+			}
 		}
 		function dismissCalendar() {
 			const widget = calendarWidget();
 			if (!widget) return;
 			// Use the vendor's own jQuery instance and public Datepicker method.
-			window.TS.jQuery(lastDateInput).datepicker('hide');
-			widget.classList.remove('proposal-modal_calendar');
-			widget.style.removeProperty('--proposal-calendar-left');
-			widget.style.removeProperty('--proposal-calendar-top');
+			window.TS.jQuery(lastDateInput).datepicker("hide");
+			widget.classList.remove("proposal-modal_calendar");
+			widget.style.removeProperty("--proposal-calendar-left");
+			widget.style.removeProperty("--proposal-calendar-top");
 		}
 		function positionCalendar(widget) {
-			if (!widget.classList.contains('proposal-modal_calendar')) widget.classList.add('proposal-modal_calendar');
-			const field = lastDateInput.getBoundingClientRect(), box = widget.getBoundingClientRect();
+			if (!widget.classList.contains("proposal-modal_calendar"))
+				widget.classList.add("proposal-modal_calendar");
+			const field = lastDateInput.getBoundingClientRect(),
+				box = widget.getBoundingClientRect();
 			const left = Math.max(8, Math.min(field.left, window.innerWidth - box.width - 8));
 			const below = field.bottom + 4;
-			const top = Math.max(8, Math.min(below + box.height <= window.innerHeight - 8 ? below : field.top - box.height - 4, window.innerHeight - box.height - 8));
-			for (const [name,value] of [['--proposal-calendar-left',left+'px'],['--proposal-calendar-top',top+'px']]) {
-				if (widget.style.getPropertyValue(name) !== value) widget.style.setProperty(name,value);
+			const top = Math.max(
+				8,
+				Math.min(
+					below + box.height <= window.innerHeight - 8 ? below : field.top - box.height - 4,
+					window.innerHeight - box.height - 8,
+				),
+			);
+			for (const [name, value] of [
+				["--proposal-calendar-left", left + "px"],
+				["--proposal-calendar-top", top + "px"],
+			]) {
+				if (widget.style.getPropertyValue(name) !== value) widget.style.setProperty(name, value);
 			}
 		}
 		function vendorRoots() {
 			const roots = [];
 			// Only the challenge frame belonging to a page with reCAPTCHA inside THIS form is exempted.
 			if (content.querySelector('iframe[src*="/recaptcha/"],.g-recaptcha')) {
-				document.querySelectorAll('iframe[src]').forEach(frame => {
-					let url; try { url = new URL(frame.src); } catch { return; }
-					if (!['www.google.com','www.recaptcha.net'].includes(url.hostname) || !/^\/recaptcha\/(api2|enterprise)\/bframe$/.test(url.pathname)) return;
-					let root = frame; while (root.parentElement && root.parentElement !== document.body) root = root.parentElement;
-					if (root.parentElement === document.body && root !== overlay && visible(root)) roots.push(root);
+				document.querySelectorAll("iframe[src]").forEach((frame) => {
+					let url;
+					try {
+						url = new URL(frame.src);
+					} catch {
+						return;
+					}
+					if (
+						!["www.google.com", "www.recaptcha.net"].includes(url.hostname) ||
+						!/^\/recaptcha\/(api2|enterprise)\/bframe$/.test(url.pathname)
+					)
+						return;
+					let root = frame;
+					while (root.parentElement && root.parentElement !== document.body)
+						root = root.parentElement;
+					if (root.parentElement === document.body && root !== overlay && visible(root))
+						roots.push(root);
 				});
 			}
-			if (lastTimeInput && content.contains(lastTimeInput)) document.querySelectorAll('body > .timeselect').forEach(el => { if (visible(el)) roots.push(el); });
+			if (lastTimeInput && content.contains(lastTimeInput))
+				document.querySelectorAll("body > .timeselect").forEach((el) => {
+					if (visible(el)) roots.push(el);
+				});
 			const calendar = calendarWidget();
 			if (calendar && calendar.parentElement === document.body && visible(calendar)) {
 				positionCalendar(calendar);
@@ -7483,41 +7672,84 @@ function main() {
 			}
 		}
 		function lockScroll() {
-			const x = window.scrollX, y = window.scrollY;
-			const props = ['position','top','left','right','width','overflow','padding-right'];
-			const saved = props.map(p => [p, document.body.style.getPropertyValue(p), document.body.style.getPropertyPriority(p)]);
-			const htmlOverflow = [document.documentElement.style.getPropertyValue('overflow'),document.documentElement.style.getPropertyPriority('overflow')];
+			const x = window.scrollX,
+				y = window.scrollY;
+			const props = ["position", "top", "left", "right", "width", "overflow", "padding-right"];
+			const saved = props.map((p) => [
+				p,
+				document.body.style.getPropertyValue(p),
+				document.body.style.getPropertyPriority(p),
+			]);
+			const htmlOverflow = [
+				document.documentElement.style.getPropertyValue("overflow"),
+				document.documentElement.style.getPropertyPriority("overflow"),
+			];
 			const smoother = aethos.smoother;
 			const paused = smoother?.paused();
 			const gap = window.innerWidth - document.documentElement.clientWidth;
 			const padding = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
-			Object.assign(document.body.style, {position:'fixed',top:`-${y}px`,left:`-${x}px`,right:'0',width:'100%',overflow:'hidden',paddingRight:`${padding + gap}px`});
-			document.documentElement.style.overflow = 'hidden';
+			Object.assign(document.body.style, {
+				position: "fixed",
+				top: `-${y}px`,
+				left: `-${x}px`,
+				right: "0",
+				width: "100%",
+				overflow: "hidden",
+				paddingRight: `${padding + gap}px`,
+			});
+			document.documentElement.style.overflow = "hidden";
 			smoother?.paused(true);
 			return () => {
-				saved.forEach(([p,v,priority]) => v ? document.body.style.setProperty(p,v,priority) : document.body.style.removeProperty(p));
-				if(htmlOverflow[0]) document.documentElement.style.setProperty('overflow',...htmlOverflow); else document.documentElement.style.removeProperty('overflow');
+				saved.forEach(([p, v, priority]) =>
+					v
+						? document.body.style.setProperty(p, v, priority)
+						: document.body.style.removeProperty(p),
+				);
+				if (htmlOverflow[0])
+					document.documentElement.style.setProperty("overflow", ...htmlOverflow);
+				else document.documentElement.style.removeProperty("overflow");
 				smoother?.paused(paused);
 				const oldBehavior = document.documentElement.style.scrollBehavior;
-				document.documentElement.style.scrollBehavior = 'auto';
-				window.scrollTo(x,y);
+				document.documentElement.style.scrollBehavior = "auto";
+				window.scrollTo(x, y);
 				document.documentElement.style.scrollBehavior = oldBehavior;
 			};
 		}
 		function requestOpen(trigger) {
 			if (!state.ready) {
-				if (state.failed) { section.querySelector('.proposal-modal_fallback a')?.focus(); return true; }
+				if (state.failed) {
+					section.querySelector(".proposal-modal_fallback a")?.focus();
+					return true;
+				}
 				state.requestedTrigger = trigger;
 				state.requested = true;
-				if (!section.querySelector('.proposal-modal_status')) {
-					const status = document.createElement('p'); status.className='proposal-modal_status'; status.setAttribute('role','status'); status.textContent='Loading enquiry form…'; section.append(status);
+				if (!section.querySelector(".proposal-modal_status")) {
+					const status = document.createElement("p");
+					status.className = "proposal-modal_status";
+					status.setAttribute("role", "status");
+					status.textContent = "Loading enquiry form…";
+					section.append(status);
 				}
 				return true;
 			}
 			if (state.pending) return true;
-			if (aethos.helpers.promoClosePromise || (document.documentElement.classList.contains('promopop-open') && aethos.helpers.closePromoForProposal)) {
+			if (
+				aethos.helpers.promoClosePromise ||
+				(document.documentElement.classList.contains("promopop-open") &&
+					aethos.helpers.closePromoForProposal)
+			) {
 				state.pending = true;
-				Promise.resolve(aethos.helpers.promoClosePromise || aethos.helpers.closePromoForProposal()).then(() => {state.pending=false;open(trigger);},()=>{state.pending=false;});
+				Promise.resolve(
+					aethos.helpers.promoClosePromise || aethos.helpers.closePromoForProposal(),
+				).then(
+					() => {
+						state.pending = false;
+						open(trigger);
+					},
+					() => {
+						state.pending = false;
+					},
+				);
 				return true;
 			}
 			return open(trigger);
@@ -7528,108 +7760,232 @@ function main() {
 			restoreScroll = lockScroll();
 			state.open = true;
 			overlay.hidden = false;
-			document.documentElement.classList.add('proposal-modal-open');
+			document.documentElement.classList.add("proposal-modal-open");
 			isolate();
-			observer.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
-			title.focus({preventScroll:true});
-			section.dispatchEvent(new CustomEvent('proposal-modal:open',{bubbles:true}));
+			observer.observe(document.body, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+				attributeFilter: ["style", "class"],
+			});
+			title.focus({ preventScroll: true });
+			section.dispatchEvent(new CustomEvent("proposal-modal:open", { bubbles: true }));
 			return true;
 		}
 		function close() {
 			if (!state.open) return;
 			// Keep the enclosing modal open while the vendor owns an active CAPTCHA challenge.
-			if (vendorRoots().some(el => el.querySelector('iframe[src*="/bframe"]'))) return;
+			if (vendorRoots().some((el) => el.querySelector('iframe[src*="/bframe"]'))) return;
 			dismissCalendar();
 			state.open = false;
 			observer.disconnect();
 			overlay.hidden = true;
-			document.documentElement.classList.remove('proposal-modal-open');
-			inertState.forEach((value,el) => { el.inert = value; }); inertState.clear();
+			document.documentElement.classList.remove("proposal-modal-open");
+			inertState.forEach((value, el) => {
+				el.inert = value;
+			});
+			inertState.clear();
 			restoreScroll?.();
-			if (isTargetHash()) history.replaceState(history.state,'',location.pathname + location.search);
-			if (invoker?.isConnected && !invoker.closest('[inert]')) invoker.focus({preventScroll:true});
-			section.dispatchEvent(new CustomEvent('proposal-modal:close',{bubbles:true}));
+			if (isTargetHash())
+				history.replaceState(history.state, "", location.pathname + location.search);
+			if (invoker?.isConnected && !invoker.closest("[inert]"))
+				invoker.focus({ preventScroll: true });
+			section.dispatchEvent(new CustomEvent("proposal-modal:close", { bubbles: true }));
 		}
 		function fail() {
 			if (state.ready) return;
 			clearTimeout(timer);
 			// Keep watching: a slow vendor response can still recover after the fallback appears.
 			state.failed = true;
-			section.querySelector('.proposal-modal_status')?.remove();
+			section.querySelector(".proposal-modal_status")?.remove();
 			// Leave the original inline source in place, with a verified contact-page fallback.
-			if (!section.querySelector('.proposal-modal_fallback')) {
-				const p = document.createElement('p'); p.className = 'proposal-modal_fallback'; p.setAttribute('role','status');
-				p.append('If the enquiry form does not load, please ');
-				const a = document.createElement('a'); a.href = '/contact'; a.textContent = 'contact Aethos'; p.append(a); section.append(p);
+			if (!section.querySelector(".proposal-modal_fallback")) {
+				const p = document.createElement("p");
+				p.className = "proposal-modal_fallback";
+				p.setAttribute("role", "status");
+				p.append("If the enquiry form does not load, please ");
+				const a = document.createElement("a");
+				a.href = "/contact";
+				a.textContent = "contact Aethos";
+				p.append(a);
+				section.append(p);
 			}
 		}
 		function enhance() {
-			if (state.ready || !content.querySelector('form, [id^="tripleseat_embed_form"] :is(input:not([type="hidden"]),select,textarea,button)')) return;
+			if (
+				state.ready ||
+				!content.querySelector(
+					'form, [id^="tripleseat_embed_form"] :is(input:not([type="hidden"]),select,textarea,button)',
+				)
+			)
+				return;
 			try {
-				overlay = document.createElement('div'); overlay.className = 'proposal-modal'; overlay.hidden = true;
-				overlay.innerHTML = '<section class="proposal-modal_panel" role="dialog" aria-modal="true"><header class="proposal-modal_header"><h2 class="proposal-modal_title" tabindex="-1"></h2><button class="proposal-modal_close" type="button" aria-label="Close enquiry form">×</button></header><div class="proposal-modal_body"></div></section>';
-				title = overlay.querySelector('h2'); title.id = `${section.id}-modal-title`; title.textContent = heading?.textContent || 'Request a proposal';
-				overlay.querySelector('[role="dialog"]').setAttribute('aria-labelledby',title.id);
-				scrollBody = overlay.querySelector('.proposal-modal_body');
+				overlay = document.createElement("div");
+				overlay.className = "proposal-modal";
+				overlay.hidden = true;
+				overlay.innerHTML =
+					'<section class="proposal-modal_panel" role="dialog" aria-modal="true"><header class="proposal-modal_header"><h2 class="proposal-modal_title" tabindex="-1"></h2><button class="proposal-modal_close" type="button" aria-label="Close enquiry form">×</button></header><div class="proposal-modal_body"></div></section>';
+				title = overlay.querySelector("h2");
+				title.id = `${section.id}-modal-title`;
+				title.textContent = heading?.textContent || "Request a proposal";
+				overlay.querySelector('[role="dialog"]').setAttribute("aria-labelledby", title.id);
+				scrollBody = overlay.querySelector(".proposal-modal_body");
 				// Preserve inherited theme tokens when leaving a themed smooth-content ancestor.
 				const styles = getComputedStyle(section);
-				for (let i=0;i<styles.length;i++) { const p=styles[i]; if(p.startsWith('--')) overlay.style.setProperty(p,styles.getPropertyValue(p)); }
+				for (let i = 0; i < styles.length; i++) {
+					const p = styles[i];
+					if (p.startsWith("--")) overlay.style.setProperty(p, styles.getPropertyValue(p));
+				}
 				document.body.append(overlay);
 				scrollBody.append(content);
-				section.classList.add('proposal-modal-ready');
-				state.ready = true; state.failed = false; clearTimeout(timer); observer.disconnect();
-				section.querySelector('.proposal-modal_fallback')?.remove();
-				section.querySelector('.proposal-modal_status')?.remove();
-				overlay.querySelector('.proposal-modal_close').addEventListener('click',close);
-				overlay.addEventListener('pointerdown',e => {backdropDown=e.target===overlay;});
-				overlay.addEventListener('pointerup',e => {if(backdropDown && e.target===overlay) close();backdropDown=false;});
-				overlay.addEventListener('focusin',e => {
-					lastTimeInput=e.target.matches('input.timeselect_input')?e.target:null;
-					if(e.target.matches('input.hasDatepicker')) lastDateInput=e.target;
+				section.classList.add("proposal-modal-ready");
+				state.ready = true;
+				state.failed = false;
+				clearTimeout(timer);
+				observer.disconnect();
+				section.querySelector(".proposal-modal_fallback")?.remove();
+				section.querySelector(".proposal-modal_status")?.remove();
+				overlay.querySelector(".proposal-modal_close").addEventListener("click", close);
+				overlay.addEventListener("pointerdown", (e) => {
+					backdropDown = e.target === overlay;
 				});
-				scrollBody.addEventListener('scroll',() => {
-					const calendar=calendarWidget();
-					if(calendar&&visible(calendar)){
-						const field=lastDateInput.getBoundingClientRect(), area=scrollBody.getBoundingClientRect();
-						if(field.bottom<=area.top||field.top>=area.bottom)dismissCalendar();else positionCalendar(calendar);
-					}
-					if(lastTimeInput) { lastTimeInput.blur(); document.querySelectorAll('body > .timeselect').forEach(el=>{el.style.display='none';}); lastTimeInput=null; }
-				},{passive:true});
-				document.addEventListener('keydown',e => {
-					if(!state.open) return;
-					const vendors=vendorRoots();
-					if(e.key==='Escape') {
-						if(e.defaultPrevented)return;
-						const calendar=calendarWidget();
-						if(calendar&&visible(calendar)){e.preventDefault();e.stopImmediatePropagation();dismissCalendar();return;}
-						if(vendors.length)return;e.preventDefault();close();
-					}
-					if(e.key==='Tab') {const els=[...focusable(overlay),...vendors.flatMap(focusable)];const index=els.indexOf(document.activeElement);if(!els.length){e.preventDefault();title.focus();}else if(index<0||(!e.shiftKey&&index===els.length-1)||(e.shiftKey&&index===0)){e.preventDefault();els[e.shiftKey?els.length-1:0].focus();}}
-				},true);
-				document.addEventListener('focusin',e=>{if(state.open&&!overlay.contains(e.target)&&!vendorRoots().some(root=>root.contains(e.target)))title.focus({preventScroll:true});});
+				overlay.addEventListener("pointerup", (e) => {
+					if (backdropDown && e.target === overlay) close();
+					backdropDown = false;
+				});
+				overlay.addEventListener("focusin", (e) => {
+					lastTimeInput = e.target.matches("input.timeselect_input") ? e.target : null;
+					if (e.target.matches("input.hasDatepicker")) lastDateInput = e.target;
+				});
+				scrollBody.addEventListener(
+					"scroll",
+					() => {
+						const calendar = calendarWidget();
+						if (calendar && visible(calendar)) {
+							const field = lastDateInput.getBoundingClientRect(),
+								area = scrollBody.getBoundingClientRect();
+							if (field.bottom <= area.top || field.top >= area.bottom) dismissCalendar();
+							else positionCalendar(calendar);
+						}
+						if (lastTimeInput) {
+							lastTimeInput.blur();
+							document.querySelectorAll("body > .timeselect").forEach((el) => {
+								el.style.display = "none";
+							});
+							lastTimeInput = null;
+						}
+					},
+					{ passive: true },
+				);
+				document.addEventListener(
+					"keydown",
+					(e) => {
+						if (!state.open) return;
+						const vendors = vendorRoots();
+						if (e.key === "Escape") {
+							if (e.defaultPrevented) return;
+							const calendar = calendarWidget();
+							if (calendar && visible(calendar)) {
+								e.preventDefault();
+								e.stopImmediatePropagation();
+								dismissCalendar();
+								return;
+							}
+							if (vendors.length) return;
+							e.preventDefault();
+							close();
+						}
+						if (e.key === "Tab") {
+							const els = [...focusable(overlay), ...vendors.flatMap(focusable)];
+							const index = els.indexOf(document.activeElement);
+							if (!els.length) {
+								e.preventDefault();
+								title.focus();
+							} else if (
+								index < 0 ||
+								(!e.shiftKey && index === els.length - 1) ||
+								(e.shiftKey && index === 0)
+							) {
+								e.preventDefault();
+								els[e.shiftKey ? els.length - 1 : 0].focus();
+							}
+						}
+					},
+					true,
+				);
+				document.addEventListener("focusin", (e) => {
+					if (
+						state.open &&
+						!overlay.contains(e.target) &&
+						!vendorRoots().some((root) => root.contains(e.target))
+					)
+						title.focus({ preventScroll: true });
+				});
 
-				window.addEventListener('hashchange',()=>{if(isTargetHash())requestOpen();else if(state.open)close();});
-				const requestedTrigger=state.requestedTrigger, wasRequested=state.requested;
-				state.requested=false; state.requestedTrigger=null;
-				if(wasRequested || isTargetHash())requestOpen(requestedTrigger);
-			} catch(error) {
-				originalParent.insertBefore(content,originalNext?.parentNode===originalParent?originalNext:null);
-				overlay?.remove();section.classList.remove('proposal-modal-ready');state.ready=false;observer.disconnect();fail();
-				console.warn('[Proposal modal] Kept inline after enhancement failed',error);
+				window.addEventListener("hashchange", () => {
+					if (isTargetHash()) requestOpen();
+					else if (state.open) close();
+				});
+				const requestedTrigger = state.requestedTrigger,
+					wasRequested = state.requested;
+				state.requested = false;
+				state.requestedTrigger = null;
+				if (wasRequested || isTargetHash()) requestOpen(requestedTrigger);
+			} catch (error) {
+				originalParent.insertBefore(
+					content,
+					originalNext?.parentNode === originalParent ? originalNext : null,
+				);
+				overlay?.remove();
+				section.classList.remove("proposal-modal-ready");
+				state.ready = false;
+				observer.disconnect();
+				fail();
+				console.warn("[Proposal modal] Kept inline after enhancement failed", error);
 			}
 		}
-		document.addEventListener('click',e=>{
-			if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-			const action=e.target.closest('a[href],button');
-			const trigger=action?.closest('[data-proposal-modal-open]') || e.target.closest('[data-proposal-modal-open]') || action;if(!trigger)return;
-			let matches=trigger.dataset.proposalModalOpen===section.id;
-			if(!matches&&trigger.matches('a[href]')) {const url=new URL(trigger.href,location.href);try{matches=url.origin===location.origin&&url.pathname===location.pathname&&url.search===location.search&&decodeURIComponent(url.hash.slice(1))===section.id;}catch{}}
-			if(matches&&requestOpen(action || trigger)){e.preventDefault();e.stopImmediatePropagation();}
-		},true);
-		window.addEventListener('resize',()=>{if(state.open)dismissCalendar();});
-		observer = new MutationObserver(()=>state.ready?isolate():enhance());
-		observer.observe(content,{childList:true,subtree:true});
-		timer=setTimeout(fail,15000);
+		document.addEventListener(
+			"click",
+			(e) => {
+				if (
+					e.defaultPrevented ||
+					e.button !== 0 ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.shiftKey ||
+					e.altKey
+				)
+					return;
+				const action = e.target.closest("a[href],button");
+				const trigger =
+					action?.closest("[data-proposal-modal-open]") ||
+					e.target.closest("[data-proposal-modal-open]") ||
+					action;
+				if (!trigger) return;
+				let matches = trigger.dataset.proposalModalOpen === section.id;
+				if (!matches && trigger.matches("a[href]")) {
+					const url = new URL(trigger.href, location.href);
+					try {
+						matches =
+							url.origin === location.origin &&
+							url.pathname === location.pathname &&
+							url.search === location.search &&
+							decodeURIComponent(url.hash.slice(1)) === section.id;
+					} catch {}
+				}
+				if (matches && requestOpen(action || trigger)) {
+					e.preventDefault();
+					e.stopImmediatePropagation();
+				}
+			},
+			true,
+		);
+		window.addEventListener("resize", () => {
+			if (state.open) dismissCalendar();
+		});
+		observer = new MutationObserver(() => (state.ready ? isolate() : enhance()));
+		observer.observe(content, { childList: true, subtree: true });
+		timer = setTimeout(fail, 15000);
 		enhance();
 		return state;
 	};
