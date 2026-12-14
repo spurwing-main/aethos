@@ -6040,6 +6040,67 @@ function main() {
 		});
 	};
 
+	aethos.functions.membershipBenefits = function () {
+		document.querySelectorAll(".membership-benefits").forEach((section, sectionIndex) => {
+			const menu = section.querySelector(".membership-benefits_tabs");
+			const panels = Array.from(section.querySelectorAll(".membership-benefits_panel"));
+			const names = panels.map(panel => panel.querySelector(".membership-benefits_name")?.textContent.trim());
+			if (!menu || !panels.length || names.some(name => !name) || section.classList.contains("is-ready")) return;
+
+			const prefix = "membership-benefits-" + sectionIndex;
+			let selected = 0;
+			const tabs = panels.map((panel, index) => {
+				const tab = document.createElement("button");
+				tab.type = "button";
+				tab.textContent = names[index];
+				tab.id = prefix + "-tab-" + index;
+				panel.id = prefix + "-panel-" + index;
+				tab.setAttribute("role", "tab");
+				tab.setAttribute("aria-controls", panel.id);
+				panel.setAttribute("role", "tabpanel");
+				panel.setAttribute("aria-labelledby", tab.id);
+				panel.tabIndex = 0;
+				tab.addEventListener("click", () => select(index));
+				tab.addEventListener("keydown", event => {
+					let next;
+					switch (event.key) {
+						case "ArrowRight": next = (index + 1) % panels.length; break;
+						case "ArrowLeft": next = (index + panels.length - 1) % panels.length; break;
+						case "Home": next = 0; break;
+						case "End": next = panels.length - 1; break;
+						default: return;
+					}
+					event.preventDefault();
+					select(next);
+					tabs[next].focus();
+				});
+				menu.append(tab);
+				return tab;
+			});
+
+			function updateUnderline() {
+				menuUnderline(menu, tabs[selected], "--line-width", "--line-left");
+			}
+
+			function select(index) {
+				selected = index;
+				tabs.forEach((tab, i) => {
+					tab.setAttribute("aria-selected", String(i === index));
+					tab.tabIndex = i === index ? 0 : -1;
+					panels[i].hidden = i !== index;
+				});
+				updateUnderline();
+			}
+
+			menu.setAttribute("role", "tablist");
+			menu.setAttribute("aria-label", "Membership tiers");
+			section.classList.add("is-ready");
+			select(0);
+			const observer = new ResizeObserver(updateUnderline);
+			tabs.forEach(tab => observer.observe(tab));
+		});
+	};
+
 	aethos.anim.wellTabsUnderline = function () {
 		const tabMenu = document.querySelector(".well-tabs_menu");
 		if (!tabMenu) return;
@@ -8075,6 +8136,7 @@ function main() {
 	aethos.anim.mblLangSlider();
 	aethos.functions.formSubmissionStyling();
 	aethos.anim.wellTabsUnderline();
+	aethos.functions.membershipBenefits();
 	aethos.functions.clubNav();
 	aethos.anim.pageTransition();
 	aethos.functions.updateCopyrightYear();
