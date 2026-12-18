@@ -6,7 +6,8 @@ Public JavaScript, CSS, structured data and browser regression fixtures for Aeth
 - `src/index.js` starts the registry in `src/modules/index.js` after the head's DOMContentLoaded signal.
 - `src/modules/` contains the Tiquo controllers, site helpers and independent components. The registry owns startup order. `site-api.js` exposes methods to Webflow embeds on the existing `window.aethos` object. Only successful required startup sets `aethosScriptsLoaded`. Optional background requests run independently.
 - `src/utils/` holds shared utilities without startup hooks.
-- `dist/bundle.js` is generated. Commit the build with its source and lockfile.
+- `src/css/index.css` imports the Tiquo styles for authentication, profiles, listings, event detail and destination experiences.
+- `dist/bundle.js` and `dist/styles.css` are generated. Commit the build with its source and lockfile.
 - `css/globalstyles/`: global styles, in their existing file order.
 - `tripleseat.css`, `way.css`, `weglot.css`: integration styles.
 - `json-ld/`: structured-data source.
@@ -18,8 +19,18 @@ In the full developer workspace, sibling `../private/` holds team documentation,
 
 Use Node 22.13+ on the 22.x line or Node 24+. Run `npm ci`, then `npx playwright install chromium` if needed. Set `AETHOS_CHROMIUM` to use an existing executable. Run `npm run verify` for unit tests, the build and local browser fixtures. Browser tests print results to stdout. Real provider behaviour requires separate staging verification.
 
-Run `npm run dev` for the bundle on 127.0.0.1 port 5508. The static Live Server port remains separate. On the Tiquo staging site after the switch, `?env=local` requests this development server. `?env=live` selects the loader commit. The panel stores its choice for the tab. Reset overrides before checking the default.
+Run `npm run dev` for `/bundle.js` and `/styles.css` on 127.0.0.1 port 5508. Each request rebuilds its asset. Run `npm run build` for both release files or `npm run build:css` for just the stylesheet. The static Live Server port remains separate. On the Tiquo staging site after the switch, `?env=local` requests this development server. `?env=live` selects the loader commit. The panel stores its choice for the tab. Reset overrides before checking the default.
 
 The synchronous head loader runs only on aethoshotels-tiquo.webflow.io and loopback. The Webflow head must give the classic `aethos` binding and `window.aethos` the same object. Keep the SDK, consent bridge, Hotelchamp configuration, existing vendors and footer helpers. Remove the old script injector and global main call together. Do not load a separate profile or listings controller.
 
-A release requires separate approval. After the release commit is on origin/tiquo and local remote references are current, `npm run tag` prints the pinned head tag. Verify both CDN files before changing Webflow. The tag command does not push or publish.
+A release requires separate approval. After the release commit is on origin/tiquo and local remote references are current, `npm run tag` prints the pinned head tag. Run `npm run tag:css` to print the corresponding stylesheet link. Verify the loader, bundle and CSS at that commit on the CDN before changing Webflow. Neither command pushes or publishes.
+
+### Tiquo stylesheet
+
+Include the stylesheet once in the test clone head so the auth visibility rules apply from the start. A local-only Code Embed can use the following link while developing.
+
+```html
+<link rel="stylesheet" data-aethos-tiquo-css href="http://127.0.0.1:5508/styles.css">
+```
+
+A local-only link requires the server to be running. Once the CDN link is available, replace the local link with the output of `npm run tag:css`. Keep the marker attribute. The local JS bundle previews the stylesheet on its own port, leaving the pin enabled if the preview fails. The CDN JS uses the pin unchanged. Remove duplicated inline Tiquo CSS once the shared CSS is available. Preserve the SDK, consent script and unrelated site styles.

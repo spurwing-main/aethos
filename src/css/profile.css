@@ -1,0 +1,62 @@
+.ae-profile {
+  --line: #ffffff36; --muted: #d2cec7; --ink: #faf8f4;
+  box-sizing: border-box; color-scheme: dark; color: var(--ink); background: #292724;
+  font: inherit; font-size: 1rem; line-height: 1.5;
+  width: 100%; padding: clamp(2rem, 6vw, 6rem) 5%;
+}
+.ae-profile *, .ae-profile *::before, .ae-profile *::after { box-sizing: border-box; }
+.ae-profile [hidden], .ae-profile[hidden] { display: none !important; }
+.ae-profile .ap-inner { max-width: 54rem; margin-inline: auto; }
+.ae-profile :is(h2,h3,p,dl,dd,form,fieldset) { margin: 0; }
+.ae-profile h2 { font: 400 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; text-transform: uppercase; }
+.ae-profile h3, .ae-profile legend { font: 400 1.4rem/1.25 Georgia, serif; }
+.ae-profile .ap-section { border-top: 1px solid var(--line); padding-block: 1.65rem; }
+.ae-profile :is(.ap-grid,.ap-stack,.ap-actions,.ap-head) { display: grid; gap: 1.1rem; }
+.ae-profile .ap-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ae-profile .ap-wide { grid-column: 1/-1; }
+.ae-profile .ap-head { grid-template-columns: auto 1fr; align-items: center; margin-bottom: 2rem; }
+.ae-profile .ap-avatar { width: 6rem; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 36%,#807b73 17%,transparent 18%),
+    radial-gradient(circle at 50% 105%,#807b73 40%,#393632 41%); }
+.ae-profile .ap-avatar img { height: 100%; width: 100%; object-fit: cover; display: block; }
+.ae-profile img:not([src]), .ae-profile img[src=""] { display: none; }
+.ae-profile :is(.ap-grid,.ap-head) > * { min-width: 0; overflow-wrap: anywhere; }
+.ae-profile label { display: grid; align-content: start; gap: .45rem; margin: 0; font-weight: 400; }
+.ae-profile :is(dt,.ap-label,button,.ap-link,.ap-kicker) {
+  font-weight: 500; font-family: inherit; font-size: .75rem;
+  line-height: 1.5; letter-spacing: .085em; text-transform: uppercase;
+}
+.ae-profile :is(dt,small,.ap-note,.ap-kicker) { color: var(--muted); }
+.ae-profile :is(small,.ap-note,[role="status"]) { font-size: .875rem; line-height: 1.5; }
+.ae-profile [role="status"]:empty { display: none; }
+.ae-profile dd { margin-top: .18rem; overflow-wrap: anywhere; }
+.ae-profile dd:empty::after, .ae-profile time:empty::after { content: "—"; color: var(--muted); }
+.ae-profile :is(input:not([type="checkbox"],[type="radio"],[type="hidden"]),select,textarea) {
+  padding: .7rem .85rem; background: #302e2b; color: inherit; border: 1px solid #ffffff65;
+  width: 100%; min-width: 0; min-height: 3rem; border-radius: 0; margin: 0; font: inherit; font-size: 1rem;
+}
+.ae-profile :is(button,.ap-link) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 2.85rem; padding: .7rem 1.3rem; color: inherit; background: transparent;
+  border: 1px solid currentColor; cursor: pointer; text-decoration: none; border-radius: 0;
+}
+.ae-profile button[type="submit"] { color: #292724; background: var(--ink); }
+.ae-profile :is(button,.ap-link):hover { background: #d6c9b6; color: #292724; }
+.ae-profile :focus-visible { outline: 2px solid #edc28e; outline-offset: 3px; }
+.ae-profile :disabled { opacity: .65; cursor: default; }
+.ae-profile form[inert] { opacity: .6; }
+.ae-profile [data-ap-status]:not(:empty) { position: sticky; bottom: 1rem; z-index: 2;
+  margin: .75rem auto; background: #efe9dd; color: #292724; padding: .75rem 1rem; text-align: center; }
+.ae-profile .ap-check, .ae-profile .ap-actions { display: flex; align-items: center; gap: .75rem; }
+.ae-profile .ap-actions { flex-wrap: wrap; justify-content: space-between; }
+.ae-profile :is([type="radio"],[type="checkbox"]) { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: #e8d8c2; }
+.ae-profile fieldset { padding: 1rem; border: 1px solid var(--line); min-width: 0; }
+.ae-profile legend { padding-inline: .35rem; font-size: 1.05rem; }
+.ae-profile .ap-custom-title { display: none; }
+.ae-profile .ap-grid:has([data-tiquo-profile="title"] option[value="other"]:checked) .ap-custom-title { display: grid; }
+@supports not selector(:has(*)) { .ae-profile .ap-custom-title { display: grid; } }
+@media (max-width: 38rem) {
+  .ae-profile .ap-grid { grid-template-columns: minmax(0,1fr); }
+  .ae-profile .ap-avatar { width: 4rem; }
+  .ae-profile button[type="submit"] { width: 100%; }
+}

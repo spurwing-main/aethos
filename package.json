@@ -6,8 +6,10 @@
     "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "scripts": {
-    "build": "esbuild src/index.js --bundle --format=esm --minify --outfile=dist/bundle.js",
+    "build:css": "esbuild src/css/index.css --bundle --minify --outfile=dist/styles.css",
+    "build": "npm run build:css && esbuild src/index.js --bundle --format=esm --minify --outfile=dist/bundle.js",
     "dev": "node dev.mjs",
+    "tag:css": "node tag.mjs --css",
     "tag": "node tag.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

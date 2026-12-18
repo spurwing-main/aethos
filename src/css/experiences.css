@@ -1,0 +1,11 @@
+.tql .tql-destination { margin: 12px 0 6px; color: #f5cc96; }
+.tql h1 { color: inherit; font: 400 clamp(34px,4vw,62px)/1.1 Georgia,serif; margin: 0; text-transform: none; }
+.tql .tql-date { display: grid; gap: 4px; margin-bottom: 10px; }
+.tql .tql-date input {
+  color-scheme: dark; color: inherit; font: inherit; border: 1px solid var(--line);
+  background: #322f2c; width: 100%; min-width: 0; padding: 10px; min-height: 44px;
+}
+.tql [data-date-message]:not(:empty) { margin-block: 10px; color: #f5cc96; }
+.tql [data-match-date] { font-size: 14px; color: #f5cc96; }
+.tql [data-apply]:disabled { opacity: .65; cursor: progress; }
+.tql .tql-facets > fieldset { min-inline-size: 0; }

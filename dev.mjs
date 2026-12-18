@@ -2,18 +2,16 @@ import { context } from "esbuild";
 import { createServer } from "node:http";
 
 const port = Number.parseInt(process.env.PORT || "5508", 10);
-const build = await context({
-  entryPoints: ["src/index.js"],
+const options = {
   bundle: true,
   format: "esm",
   sourcemap: "inline",
   write: false,
-});
-
-async function getBundle() {
-  const result = await build.rebuild();
-  return result.outputFiles[0].text;
-}
+};
+const assets = new Map([
+  ["/bundle.js", { type: "application/javascript", build: await context({ ...options, entryPoints: ["src/index.js"] }) }],
+  ["/styles.css", { type: "text/css", build: await context({ ...options, entryPoints: ["src/css/index.css"] }) }],
+]);
 
 createServer(async (request, response) => {
   const path = new URL(request.url || "/", `http://${request.headers.host}`).pathname;
@@ -28,11 +26,12 @@ createServer(async (request, response) => {
     return;
   }
 
-  if (path === "/bundle.js") {
+  const asset = assets.get(path);
+  if (asset) {
     try {
-      const bundle = await getBundle();
-      response.writeHead(200, { "Content-Type": "application/javascript" });
-      response.end(bundle);
+      const result = await asset.build.rebuild();
+      response.writeHead(200, { "Content-Type": asset.type + "; charset=utf-8" });
+      response.end(result.outputFiles[0].contents);
     } catch (error) {
       console.error("[dev] The build failed.", error);
       response.writeHead(500, { "Content-Type": "text/plain" });
@@ -44,5 +43,5 @@ createServer(async (request, response) => {
   response.writeHead(404);
   response.end("Not found");
 }).listen(port, "127.0.0.1", () => {
-  console.log(`The local bundle is at http://127.0.0.1:${port}/bundle.js`);
+  for (const path of assets.keys()) console.log(`http://127.0.0.1:${port}${path}`);
 });

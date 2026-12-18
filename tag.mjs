@@ -22,7 +22,9 @@ const match = remote.match(/github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?$/);
 if (!match) refuse("The origin must be a GitHub repository.");
 const [, owner, repository] = match;
 
-const ref = process.argv[2] || "HEAD";
+const css = process.argv[2] === "--css";
+const artifact = css ? "dist/styles.css" : "dist/bundle.js";
+const ref = process.argv[css ? 3 : 2] || "HEAD";
 let sha;
 try {
   sha = git("rev-parse", "--verify", `${ref}^{commit}`);
@@ -36,8 +38,9 @@ if (!git("branch", "-r", "--contains", sha, "--list", "origin/tiquo")) {
 
 if (owner !== "spurwing-main" || repository !== "aethos") refuse("Unexpected origin.");
 try {
-  for (const file of ["loader.js", "dist/bundle.js"]) git("cat-file", "-e", sha + ":" + file);
+  for (const file of (css ? [artifact] : ["loader.js", artifact])) git("cat-file", "-e", sha + ":" + file);
 } catch {
+  if (css) refuse("The commit must contain dist/styles.css.");
   refuse("The commit must contain the loader and built bundle.");
 }
 
@@ -51,9 +54,9 @@ if (sha === git("rev-parse", "HEAD")) {
     execFileSync("tar", ["-xf", join(dir, "commit.tar"), "-C", dir]);
     symlinkSync(resolve("node_modules"), join(dir, "node_modules"));
     execFileSync("npm", ["run", "build", "--silent", "--", "--log-level=warning"], { cwd: dir, stdio: ["ignore", "ignore", "inherit"] });
-    const committed = execFileSync("git", ["show", `${sha}:dist/bundle.js`], { encoding: "utf8" });
-    if (readFileSync(join(dir, "dist/bundle.js"), "utf8") !== committed) {
-      problem = `dist/bundle.js at ${sha} is not built from that commit. Run npm run build and commit.`;
+    const committed = execFileSync("git", ["show", `${sha}:${artifact}`], { encoding: "utf8" });
+    if (readFileSync(join(dir, artifact), "utf8") !== committed) {
+      problem = `${artifact} at ${sha} is not built from that commit. Run npm run build and commit.`;
     }
   } catch {
     problem = `The build of ${sha} failed.`;
@@ -63,4 +66,7 @@ if (sha === git("rev-parse", "HEAD")) {
   if (problem) refuse(problem);
 }
 
-console.log(`\n<script src="https://cdn.jsdelivr.net/gh/${owner}/${repository}@${sha}/loader.js"></script>\n`);
+const base = `https://cdn.jsdelivr.net/gh/${owner}/${repository}@${sha}`;
+console.log(css
+  ? `<link rel="stylesheet" data-aethos-tiquo-css href="${base}/${artifact}">`
+  : `<script src="${base}/loader.js"></script>`);
