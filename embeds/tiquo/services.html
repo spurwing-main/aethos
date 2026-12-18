@@ -1,7 +1,17 @@
-<div class="tql" data-aethos-listings data-event-page="/tiquo/event">
+<section class="tqm tqm-home" data-tq-page="services">
+  <p role="status" data-tq-state></p>
+  <div data-tq-body hidden>
+    <h1 data-tq-welcome>Welcome</h1>
+    <section data-tq-preview>
+      <div class="tqm-row"><h2>Your upcoming bookings</h2><a href="/tiquo/bookings">View all bookings</a></div>
+      <div data-tq-panel="upcoming"></div>
+    </section>
+  </div>
+</section>
+<div class="tql" data-aethos-listings data-tq-demo data-event-page="/tiquo/event">
   <div class="tql-wrap">
     <div class="tql-bar">
-      <h2>All destinations</h2>
+      <h2>What’s on</h2>
       <button type="button" data-retry hidden>Retry failed lists</button>
     </div>
 
@@ -17,17 +27,6 @@
       <div data-flow="u2bkj22c-a2jo-ize3-mrlzstb8" data-kind="events" data-label="Monterosa events"></div>
       <div data-flow="rou8edgx-kx6e-4tnr-ms7ene31" data-kind="events" data-label="Saragano events"></div>
       <div data-flow="zydpjs9t-5798-zzkb-ms7eme3u" data-kind="events" data-label="Sardinia events"></div>
-
-      <!-- Illustrative labels only. Disabled by default. No Tiquo data is changed. -->
-      <span data-sample="qh7aatrjw5apdhpbdeevnfyf6n8jjp01" data-interest="Culture" data-type="Programming"></span>
-      <span data-sample="qh7315zbft8302sj861082k8cx8kprrh" data-interest="Music|Social" data-type="Programming"></span>
-      <span data-sample="qh740ra9r7tf28zj3dst4sjsas8m51ww" data-interest="Wellbeing" data-type="Experiences"></span>
-      <span data-sample="qh70nda0wenxwe7qkxff4gp9098ka9mp" data-interest="Wellbeing" data-type="Experiences"></span>
-      <span data-sample="qh7c5xm63snmmkkzbyprp2b1898k7by0" data-interest="Food and Drink|Social" data-type="Programming"></span>
-      <span data-sample="qh73g73d4htz0fd29yf8q4xsk189jy04" data-interest="Wellbeing" data-type="Experiences"></span>
-      <span data-sample="qh79z2sp94xq8xng680bn0twe58cnqjr" data-interest="Wellbeing" data-type="Experiences"></span>
-      <span data-sample="qh77nhbp72571s607d1ckznh298cse45" data-interest="Food and Drink|Social" data-type="Programming"></span>
-      <span data-sample="qh739hztmj1zjebvzhxvf82rbd8ctw9r" data-interest="Wellbeing" data-type="Experiences"></span>
     </div>
 
     <fieldset data-controls disabled>
@@ -42,7 +41,7 @@
         <fieldset data-filter="format"><legend>Booking format</legend><div data-options></div></fieldset>
       </div>
       <div class="tql-bar">
-        <label><input type="checkbox" data-examples>Use sample interest and type labels for this test</label>
+        <label hidden><input type="checkbox" data-examples>Use sample labels</label>
         <div class="tql-actions">
           <button type="button" data-clear>Clear all</button>
           <button type="button" data-apply>Apply filters</button>
@@ -50,7 +49,7 @@
       </div>
     </fieldset>
     <p class="tql-info" role="status">Loading events…</p>
-    <details class="tql-diagnostics">
+    <details class="tql-diagnostics" hidden>
       <summary>Flow counts and loading times</summary>
       <p class="tql-info" data-report></p>
     </details>
@@ -73,18 +72,8 @@
         <ul></ul>
         <div class="tql-card-actions">
           <a data-view-event hidden>View event</a>
-          <button type="button">Open booking</button>
         </div>
       </div>
     </article>
   </template>
-
-  <dialog aria-label="Tiquo booking" data-lenis-prevent>
-    <div class="tql-bar">
-      <p class="tql-meta"></p>
-      <button type="button">Close</button>
-    </div>
-    <p class="tql-warning">Live booking system. For testing, stop before confirming or paying.</p>
-    <div data-booking></div>
-  </dialog>
 </div>

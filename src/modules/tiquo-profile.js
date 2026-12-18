@@ -317,7 +317,9 @@ export function initTiquoProfile(scope = document) {
 				outlet.append(group);
 			}
 			try {
-				const {fields} = await sdk.getProfileFields();
+				const result = await sdk.getProfileFields();
+				// Home Club belongs to staff. Tiquo must also enforce this on the server.
+				const fields = result.fields?.filter(f => !/^home[ _-]*club$/i.test(f.name?.trim()));
 				if (version !== revision || !fields?.length) return;
 				const box = section('Additional information','Save additional information');
 				box.form.dataset.customFields = '';

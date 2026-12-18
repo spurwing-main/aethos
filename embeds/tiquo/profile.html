@@ -1,11 +1,10 @@
+<section class="tqm" data-tq-page="profile">
+  <p role="status" data-tq-state>Checking your account…</p>
 <!-- Webflow Code Embed. Place outside any Form Block, once per page.
      For approved portals add the real slug in data-portal-slug below.
      Extended fields use the Tiquo profile module in the site bundle. -->
-<section class="ae-profile" data-aethos-profile data-portal-slug="" aria-label="My profile">
+<section class="ae-profile" data-tq-body hidden data-aethos-profile data-portal-slug="" aria-label="My profile">
   <div class="ap-inner">
-    <div data-tiquo-show="logged-out">
-      <a class="ap-link" href="/tiquo/login?returnTo=profile">Log in to your account</a>
-    </div>
     <div data-tiquo-show="logged-in">
       <header class="ap-head">
         <div class="ap-avatar">
@@ -83,8 +82,8 @@
           <div><dt>Total spent</dt><dd data-tiquo-customer="totalSpent"></dd></div>
         </dl>
       </div>
-      <a href="/tiquo/login" class="ap-link" data-tiquo-logout data-tiquo-logout-redirect="/tiquo/login">Log out</a>
       <p class="ap-note" role="status" data-ap-status></p>
     </div>
   </div>
+</section>
 </section>

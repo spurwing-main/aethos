@@ -2,7 +2,10 @@ import { withTiquo } from './tiquo-sdk.js';
 
 const login = '/tiquo/login';
 const events = '/tiquo/services';
-const profile = '/tiquo/profile';
+export const accountPages = new Map([
+	['profile', 'Profile'], ['membership', 'Membership'], ['bookings', 'Orders & bookings'],
+	['payment', 'Payment'], ['policies', 'Policies']
+]);
 const event = '/tiquo/event';
 const eventKeys = [
 	'flow', 'categoryId', 'tqListing', 'tqDay', 'tqSamples', 'category', 'vibe',
@@ -21,14 +24,15 @@ function eventQuery(params) {
 }
 
 function loginLink(path, params) {
-	if (path === profile) return login + '?returnTo=profile';
+	const section = path.split('/').pop();
+	if (accountPages.has(section) && path === '/tiquo/' + section) return login + '?returnTo=' + section;
 	const query = path === event && eventQuery(params);
 	return query ? login + '?returnTo=event&' + query : login;
 }
 
 function destination(params) {
 	const target = params.get('returnTo');
-	if (target === 'profile') return profile;
+	if (accountPages.has(target)) return '/tiquo/' + target;
 	const query = target === 'event' && eventQuery(params);
 	return query ? event + '?' + query : events;
 }

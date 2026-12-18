@@ -41,6 +41,7 @@ export function combinedListings(root, sdk) {
 		key: group.dataset.filter,
 		vocab: split(group.dataset.labels)
 	}));
+	const demo = root.hasAttribute('data-tq-demo');
 	const experiences = root.hasAttribute('data-experiences');
 	const paramKey = key => experiences ? key : 'tq-' + key;
 	let entries = [];
@@ -49,7 +50,7 @@ export function combinedListings(root, sdk) {
 	const params = new URLSearchParams(location.search);
 	const dates = listingDates(controls, sdk, params, apply);
 	if (page) {
-		examples.checked = params.get('tqSamples') === '1';
+		examples.checked = !demo && params.get('tqSamples') === '1';
 		for (const { dataset: { filter } } of groups) {
 			const values = params.getAll(paramKey(filter));
 			selected.set(filter, new Set(experiences ? values.flatMap(value => value.split(',')) : values));
@@ -108,6 +109,10 @@ export function combinedListings(root, sdk) {
 		status.textContent = visible + ' of ' + entries.length + (entries.length === 1 ? ' listing · ' : ' listings · ') +
 			(lists.length - failed) + ' of ' + lists.length + (lists.length === 1 ? ' flow loaded' : ' flows loaded') +
 			(failed ? ' · Results incomplete' : '') + (examples.checked ? ' · Sample labels on' : '');
+		if (demo) {
+			status.textContent = visible + (visible === 1 ? ' event' : ' events') +
+				(failed ? ' · Some destinations could not be loaded.' : '');
+		}
 		empty.hidden = visible > 0;
 		empty.textContent = entries.length ? 'No matching listings. Change your filters or clear all.'
 			: failed ? 'No results loaded. Retry the failed flows.' : 'No listings returned.';
@@ -125,6 +130,8 @@ export function combinedListings(root, sdk) {
 			const applied = new Set(Array.from(selected.get(key) || [], normal));
 			const choices = group.querySelector('[data-options]');
 			choices.replaceChildren();
+			if (demo) values.delete('Unclassified');
+			if (demo) group.hidden = !values.size;
 			if (key === 'format') group.hidden = values.size < 2;
 			if (values.size === 1 && values.has('Unclassified')) {
 				choices.textContent = 'No matching labels in the catalogue.';
@@ -153,8 +160,9 @@ export function combinedListings(root, sdk) {
 			const sample = examples.checked && samples.get(item.id);
 			article.querySelector('[data-classification]').textContent = classified.map(({ key, vocab }) => {
 				facets[key] = labels(key, [...tags, ...split(list[key])], vocab, sample?.[key]);
+				if (demo && facets[key][0] === 'Unclassified') return '';
 				return key[0].toUpperCase() + key.slice(1) + ' · ' + facets[key].join(', ');
-			}).join('\n');
+			}).filter(Boolean).join('\n');
 		}
 		buildFilters(changeLabelsOnly);
 	}

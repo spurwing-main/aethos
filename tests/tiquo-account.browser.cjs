@@ -32,7 +32,39 @@ function fixture() {
     ready(fn) { fn(); },
     onAuthStateChange(fn) { subscribers.push(fn); fn(session); },
     phoneNumberField: {getCountries: () => []},
-    getProfileFields: async () => ({ fields: [] })
+    async getFlowServices(flow) {
+      if (!flow.startsWith('mvpgaw77')) return { services: [], categories: [] };
+      return { services: [{ id:'member', name:'Member', price:0, location:{ name:'London' } }],
+        categories:[{ id:'dinner', name:'Supper', serviceIds:['member'] }] };
+    },
+    async getMemberships() {
+      if (session.customer.id === 'waiting') return new Promise(resolve => { window.finish = resolve; });
+      return { memberships: session.customer.id === 'member' ? [
+        { name:'One London', status:'active', startDate:Date.UTC(2026,0,5) },
+        { name:'Old plan', status:'expired' }
+      ] : [] };
+    },
+    async getBookings({range, limit}) {
+      if (range === 'past' || session.customer.id === 'empty') return { bookings:[] };
+      return { bookings:[
+        { serviceCategoryName:'Supper', serviceName:'Member', date:Date.UTC(2027,4,2),
+          timezone:'Europe/London', startTime:Date.UTC(2027,4,2,17), status:'confirmed' },
+        { serviceName:'Hotel stay', location:{venue:'Test hotel'}, date:Date.UTC(2027,4,4),
+          customerActions:{ cancellationBlockedReason:'managed_by_venue' } }
+      ].slice(0,limit) };
+    },
+    async getOrders({cursor}) {
+      if (!window.retried) { window.retried = true; throw new Error('offline'); }
+      if (cursor === 'more') return {orders:[{orderNumber:'B'}]};
+      return {orders:[{orderNumber:'A',total:12.50,currency:'GBP'}],nextCursor:'more'};
+    },
+    async getPolicies() { return {policies:[{title:'House rules',content:'Text <b>only</b>'}]}; },
+    async embedPaymentMethods(root) {
+      const frame = document.createElement('iframe');
+      root.append(frame);
+      return frame;
+    },
+    getProfileFields: async () => ({ fields: [{name:'Home Club',id:'home',type:'text'}] })
   };
   window.setSession(session);
   const form = document.querySelector('[data-tiquo-form="passwordless-login"]');
@@ -83,7 +115,8 @@ function fixture() {
             .replace('Continue to members events</a>', 'Continue</a><a data-tiquo-logout data-tiquo-logout-redirect="/login"></a>');
         }
       }
-      if (url.pathname === '/tiquo/profile') body = embed('profile');
+      const slug = url.pathname.split('/').pop();
+      if (['services','profile','membership','bookings','payment','policies'].includes(slug)) body = embed(slug);
       return route.fulfill({contentType:'text/html',body:'<!doctype html><style>body{margin:0}' + css +
         '</style><div class="site-header"><div class="headers">Old</div><div data-mbm-shared>Shared</div></div>' +
         '<div class="page-wrap">' + nav + '<main>' + body + '</main></div><script>(' + fixture +
@@ -119,7 +152,7 @@ function fixture() {
     assert.equal(query.get('categoryId'),'xyz');
     assert.equal(await loc('[data-tq-name]').textContent(), 'Demo Visitor');
     await loc('.tqa summary').press('Enter');
-    await loc('.tqa-panel a').focus();
+    await loc('.tqa-panel a[href="/tiquo/profile"]').focus();
     await page.keyboard.press('Escape');
     assert(await loc('.tqa-panel').isHidden());
     assert(await loc('.tqa summary').evaluate(el => el === document.activeElement));
@@ -135,10 +168,11 @@ function fixture() {
       await page.keyboard.press('Escape');
     }
     await loc('.tqa summary').click();
-    await loc('.tqa-panel a').click();
+    await loc('.tqa-panel a[href="/tiquo/profile"]').click();
     await page.waitForURL('**/tiquo/profile');
     await loc('[data-ap-extra] form').first().waitFor();
     assert.equal(await loc('[data-tiquo-profile="firstName"]').inputValue(), 'Demo');
+    assert.equal(await loc('[data-custom-fields]').count(), 0);
     await loc('[data-tiquo-profile="firstName"]').fill('Updated');
     assert(await loc('[data-ap-cancel]').isVisible());
     await loc('.tqa summary').click();
@@ -162,8 +196,56 @@ function fixture() {
     await page.waitForURL(origin + '/tiquo/services');
     await goto('/tiquo/login');
     await page.waitForURL(origin + '/tiquo/services');
+    const asCustomer = id => page.evaluate(id => window.setSession(id ? {customer:{id,firstName:id}} : null),id);
+    const panel = key => loc('[data-tq-panel="' + key + '"]');
+    const visit = async slug => {
+      await loc('.tqm-nav a[href="/tiquo/' + slug + '"]').click();
+      await page.waitForURL('**/tiquo/' + slug);
+      assert.equal(await loc('.tqm-nav [aria-current]').getAttribute('href'), '/tiquo/' + slug);
+      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'overflow ' + slug);
+    };
+    await loc('[data-view-event]').waitFor();
+    assert.equal(await loc('[data-tq-welcome]').textContent(), 'Welcome, Demo');
+    assert.equal(await panel('upcoming').locator('article').count(), 2);
+    assert.match(await loc('[data-view-event]').getAttribute('href'), /event.*categoryId=dinner/);
+    assert(await loc('[data-filter=interest]').isHidden());
+    assert.equal(await loc('.tql-card-actions button').count(), 0);
+    await asCustomer('empty');
+    assert(await loc('[data-tq-preview]').isHidden());
+    await goto('/tiquo/membership');
+    assert.match(await panel('membership').innerText(), /no active membership/);
+    for (const width of [320,390,768,820,1280,320]) {
+      await page.setViewportSize({width, height:780});
+      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'account overflow ' + width);
+    }
+    await asCustomer('waiting');
+    await asCustomer('member');
+    await page.evaluate(() => window.finish({memberships:[{name:'Wrong customer',status:'active'}]}));
+    assert.match(await panel('membership').innerText(), /One London.*5 Jan 2026/is);
+    assert.doesNotMatch(await panel('membership').innerText(), /wrong customer|old plan/i);
+    await visit('bookings');
+    assert.match(await panel('upcoming').innerText(), /Supper.*18:00.*Hotel stay.*Test hotel.*Contact the venue/is);
+    assert.match(await panel('past').innerText(), /No past bookings/);
+    await panel('orders').getByText('Try again').click();
+    assert.match(await panel('orders').innerText(), /£12.50/);
+    await panel('orders').getByText('Show more').click();
+    assert.equal(await panel('orders').locator('article').count(), 2);
+    await page.setViewportSize({width:1280,height:800});
+    await visit('policies');
+    await panel('policies').locator('summary').click();
+    assert.match(await panel('policies').innerText(), /Text <b>only<\/b>/);
+    await visit('payment');
+    await asCustomer('member');
+    assert.equal(await panel('payment').locator('iframe[title]').count(), 1);
+    await asCustomer(null);
+    assert.equal(await panel('payment').locator('iframe').count(), 0);
+    assert(await loc('.tqm-nav').isHidden());
+    await loc('.ap-link').click();
+    await page.waitForURL('**/tiquo/login?returnTo=payment');
+    await asCustomer('member');
+    await page.waitForURL('**/tiquo/payment');
     assert.deepEqual(errors, []);
-    console.log('PASS demo navigation, login, event return, profile, logout and native form');
+    console.log('PASS demo navigation, login, event return, profile, logout, native form, signed-in landing, account pages and session changes');
   } finally {
     await browser.close();
   }
