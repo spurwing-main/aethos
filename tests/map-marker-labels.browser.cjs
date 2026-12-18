@@ -1,7 +1,7 @@
 // Regression: location markers must expose individual names, including after re-add.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { installLegacy } = require('./legacy.cjs');
+const { installSiteApi } = require('./site-api.cjs');
 const executablePath = process.env.AETHOS_CHROMIUM;
 (async () => {
   const leaflet = require.resolve('leaflet');
@@ -17,7 +17,7 @@ const executablePath = process.env.AETHOS_CHROMIUM;
         window.gsap = { set() {} };
         window.fetch = async () => ({ json: async () => ({ data: [{ location: { latitude: 51.5, longitude: -.12, location_name: 'Partner Club & Spa', city_country: 'London, UK' } }] }) });
       }, theme);
-      await installLegacy(page);
+      await installSiteApi(page);
       await page.evaluate(() => aethos.map.init());
       const hotel = page.getByLabel('Show details for Aethos Ericeira', { exact: true });
       await assert.equal(await hotel.count(), 1, `${theme}: hotel marker lacks its location name`);
@@ -50,6 +50,34 @@ const executablePath = process.env.AETHOS_CHROMIUM;
       console.log('PASS', theme, 'location labels, marker re-add and popup behaviour');
       await page.close();
     }
+    const delayed = await browser.newPage();
+    await delayed.route('**/*', route => route.abort());
+    await delayed.setContent('<div class="map" aethos-map-primary-dest="rome" style="height:400px;width:600px"></div>' +
+      '<div class="map-data" aethos-dest-name="Rome" aethos-dest-lat="41.9" aethos-dest-long="12.5" aethos-dest-slug="rome"></div>');
+    await delayed.addScriptTag({ path: leaflet });
+    await delayed.evaluate(() => {
+      window.aethos = { settings: { theme: 'club' }, map: { tileIds: { default: 'test' }, accessToken: 'test' } };
+    });
+    await installSiteApi(delayed);
+    const state = await delayed.evaluate(async () => {
+      let attempts = 0, rejectPartner;
+      window.fetch = () => {
+        attempts++;
+        return new Promise((resolve, reject) => { rejectPartner = reject; });
+      };
+      const first = aethos.map.init();
+      const second = aethos.map.init();
+      rejectPartner(new Error('Partner unavailable'));
+      await Promise.all([first, second]);
+      const map = aethos.map.map;
+      await aethos.map.init();
+      aethos.map.destinations[0].marker.openPopup();
+      return [attempts, aethos.map.map === map, map.getZoom(), aethos.map.destinations.length,
+        document.querySelector('.popup_footer').getAttribute('href')];
+    });
+    assert.deepEqual(state, [1, true, 11, 1, '/destinations/rome/contact']);
+    await delayed.close();
+    console.log('PASS repeated map startup shares one pending partner request and keeps the primary marker on failure');
   } finally {
     await browser.close();
   }

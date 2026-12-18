@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { installLegacy } = require('./legacy.cjs');
+const { installSiteApi } = require('./site-api.cjs');
 const executablePath = process.env.AETHOS_CHROMIUM;
 const genericQuery = '?p=base&c=search&fo=true';
 const rateQuery = '?p=base&c=search&fo=true&pr=76481';
@@ -55,9 +55,9 @@ async function setup(query = '', { mobile = false, ready = false, transition = f
       document.body.appendChild(anchor);
     }
   }, links);
-  await installLegacy(page, { prepare: true });
+  await installSiteApi(page, { prepare: true });
   await page.evaluate(transition => {
-    legacy.startHotelChamp(aethos);
+    siteModules.startHotelChamp(aethos);
     if (transition) aethos.anim.pageTransition();
   }, transition);
   return { page, releaseProvider, close: () => { releaseProvider(); return context.close(); } };
@@ -99,6 +99,58 @@ async function test(name, run) {
 (async () => {
   try {
     browser = await chromium.launch({ headless: true, executablePath });
+
+    await test('repeat setup and a delayed first tap open HotelChamp once without a transition', async () => {
+      const fixture = await setup('', { mobile: true, transition: true, providerPaused: true });
+      const { page } = fixture;
+      try {
+        const url = page.url();
+        await page.evaluate(() => {
+          siteModules.startHotelChamp(aethos);
+          aethos.anim.pageTransition();
+        });
+        await page.locator('.reservenow').tap();
+        assert.equal(await page.evaluate(() => document.body.classList.contains('hc-hidden')), true);
+        fixture.releaseProvider();
+        await waitForLoad(page);
+        assert.deepEqual(await page.evaluate(() => hcSearchCalls), [[]]);
+        assert.equal(await page.evaluate(() => document.body.classList.contains('hc-hidden')), false);
+        assert.equal(await scriptCount(page), 1);
+        assert.equal(page.url(), url);
+      } finally { await fixture.close(); }
+    });
+
+    await test('an unavailable booking script releases the temporary visibility guard', async () => {
+      const fixture = await setup('', { mobile: true });
+      const { page } = fixture;
+      try {
+        await page.route('https://ibe.hotelchamp.io/**', route => route.abort());
+        await page.locator('.reservenow').tap();
+        assert.equal(await page.evaluate(() => aethos.hotelChampLazy.loadPromise), false);
+        assert.equal(await page.evaluate(() => document.body.classList.contains('hc-hidden')), false);
+        assert.deepEqual(await page.evaluate(() => hcSearchCalls), []);
+      } finally { await fixture.close(); }
+    });
+
+    await test('leaving during a pending booking cancels the open and allows a fresh click on return', async () => {
+      const fixture = await setup('', { providerPaused: true });
+      const { page } = fixture;
+      try {
+        await page.locator('.reservenow').click();
+        await page.evaluate(() => {
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+          // The Webflow footer makes HC visible on persisted pageshow.
+          aethos.functions.showHC(true);
+        });
+        fixture.releaseProvider();
+        await waitForLoad(page);
+        assert.deepEqual(await page.evaluate(() => hcSearchCalls), []);
+        await page.locator('.reservenow').click();
+        assert.deepEqual(await page.evaluate(() => hcSearchCalls), [[]]);
+        assert.equal(await scriptCount(page), 1);
+      } finally { await fixture.close(); }
+    });
+
     await test('pending automatic marker opening is cancelled by navigation to an ordinary anchor',async()=>{
       const fixture=await setup('#reservenow?pr=11111',{providerPaused:true});
       try {

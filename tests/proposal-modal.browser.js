@@ -12,6 +12,20 @@
  await test('Escape closes and restores state',()=>{document.querySelector('[data-proposal-modal-open]').click();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(document.querySelector('.proposal-modal').hidden,'Escape failed');});
  await test('unenabled native form remains inline' ,()=>{const f=document.querySelector('#native-form');assert(f.closest('main')&&!f.closest('.proposal-modal'),'native form moved');});
  await test('query parameters survive hash activation',()=>{location.hash='proposal-form';window.dispatchEvent(new HashChangeEvent('hashchange'));assert(!document.querySelector('.proposal-modal').hidden,'hash failed to open');assert(location.search.includes('utm_source=qa'),'query lost');document.querySelector('.proposal-modal_close').click();assert(!location.hash&&location.search.includes('utm_source=qa'),'close left stale target hash');});
+ await test('fragment navigation recovers dropped focus and respects a focused field',async()=>{
+   const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   for(const lost of [true,false]){
+     history.replaceState(null,'',location.pathname+location.search+'#proposal-form');
+     window.dispatchEvent(new HashChangeEvent('hashchange'));
+     const title=document.querySelector('.proposal-modal_title');
+     const input=document.querySelector('#test-name');
+     if(lost)title.blur();
+     else input.focus();
+     await nextFrame();
+     assert(document.activeElement===(lost?title:input),'unexpected focus after fragment navigation');
+     document.querySelector('.proposal-modal_close').click();
+   }
+ });
  window.proposalTestResults=results;
  return results;
 })()

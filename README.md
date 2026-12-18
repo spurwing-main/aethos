@@ -4,7 +4,8 @@ Public JavaScript, CSS, structured data and browser regression fixtures for Aeth
 
 - `loader.js` selects the pinned bundle or an explicitly requested local build.
 - `src/index.js` starts the registry in `src/modules/index.js` after the head's DOMContentLoaded signal.
-- `src/modules/` contains the Tiquo controllers and the existing site code in `legacy-site.js`.
+- `src/modules/` contains the Tiquo controllers, site helpers and independent components. The registry owns startup order. `site-api.js` exposes methods to Webflow embeds on the existing `window.aethos` object. Only successful required startup sets `aethosScriptsLoaded`. Optional background requests run independently.
+- `src/utils/` holds shared utilities without startup hooks.
 - `dist/bundle.js` is generated. Commit the build with its source and lockfile.
 - `css/globalstyles/`: global styles, in their existing file order.
 - `tripleseat.css`, `way.css`, `weglot.css`: integration styles.

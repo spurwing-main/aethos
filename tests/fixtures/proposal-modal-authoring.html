@@ -9,7 +9,7 @@ if(mode==='header-controls'||mode==='dropdown-open'){const h=document.createElem
 if(mode==='busy')document.body.classList.add('nav-open');
 if(mode==='promotion-closing'){aethos.helpers.promoClosePromise=new Promise(resolve=>setTimeout(()=>{aethos.helpers.promoClosePromise=null;resolve();},10));}
 if(mode==='promotion'){document.documentElement.classList.add('promopop-open');aethos.helpers.closePromoForProposal=()=>new Promise(resolve=>setTimeout(()=>{document.documentElement.classList.remove('promopop-open');resolve();},10));}
-import('../../src/modules/legacy-site.js').then(({ registerLegacySite }) => {
-  const register = () => registerLegacySite(Object.assign(aethos, { anim: {}, map: {}, nav: {}, settings: {} }));
+import('../../src/modules/site-api.js').then(({ registerSiteApi }) => {
+  const register = () => registerSiteApi(Object.assign(aethos, { anim: {}, map: {}, nav: {}, settings: {} }));
   register();
   if(mode==='namespace-reset'){aethos.functions.proposalModal();window.aethos={functions:{},helpers:{}};register();aethos.functions.proposalModal();}window.fixtureReady=true;});</script></body></html>

@@ -3,7 +3,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { installLegacy } = require('./legacy.cjs');
+const { installSiteApi } = require('./site-api.cjs');
 const executablePath = process.env.AETHOS_CHROMIUM;
 const results = [];
 let browser;
@@ -12,10 +12,10 @@ async function setup({ reducedMotion = 'no-preference', width = 1440, library = 
   const page = await browser.newPage({ viewport: { width, height: 1200 }, reducedMotion, isMobile: touch, hasTouch: touch });
   await page.goto(pathToFileURL(path.join(__dirname, 'fixtures/gallery-text.html')).href);
   await page.addStyleTag({ content: fs.readFileSync(path.join(__dirname, '../css/globalstyles/4_components.css'), 'utf8') });
-  await installLegacy(page);
+  await installSiteApi(page);
   if (library) {
     await page.addScriptTag({ path: path.join(path.dirname(require.resolve('@splidejs/splide')), 'splide.min.js') });
-    await page.evaluate(() => legacy.setSplideDefaults());
+    await page.evaluate(() => siteModules.setSplideDefaults());
   }
   return page;
 }

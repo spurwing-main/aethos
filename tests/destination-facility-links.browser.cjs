@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { installLegacy } = require('./legacy.cjs');
+const { installSiteApi } = require('./site-api.cjs');
 const executablePath = process.env.AETHOS_CHROMIUM;
 const results = [];
 
@@ -25,7 +25,7 @@ const results = [];
           </div></div></div>
         </div>
       </div></section>`);
-      await installLegacy(page);
+      await installSiteApi(page);
     };
     const apply = values => page.evaluate(values => {
       const card = document.getElementById('monterosa');
