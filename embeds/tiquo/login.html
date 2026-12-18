@@ -1,25 +1,39 @@
-<!-- Use instead of the existing form, outside any Webflow Form Block. -->
-<section class="tiquo-section" data-tq-login-page>
+<section class="tiquo-section tq-auth" data-tq-login-page>
   <div class="container">
+    <p class="tq-kicker">Aethos Club</p>
     <div data-tiquo-show="logged-out">
-      <h1 class="title-four">Log in or join</h1>
+      <h1 class="title-four">Member login</h1>
       <form method="post" data-tiquo-form="passwordless-login">
         <div data-tiquo-passwordless="step-1">
+          <p class="tq-intro">Members and returning guests can sign in with a code sent by email.</p>
           <label for="tq-email">Email address</label>
           <input class="w-input" type="email" name="email" id="tq-email" autocomplete="email" data-tiquo-member="email" required>
         </div>
-        <div data-tiquo-passwordless="step-2">
+        <div data-tiquo-passwordless="step-2" hidden>
           <label for="tq-token">Verification code</label>
           <input class="w-input" type="text" name="token" id="tq-token" autocomplete="one-time-code" inputmode="numeric" data-tiquo-member="token" required>
           <button type="button" data-tq-change-email>Use a different email</button>
         </div>
         <p role="status" data-tiquo-message></p>
-        <input type="submit" class="w-button" value="Send code" data-tiquo-passwordless-button="Sign in"
-          data-tiquo-passwordless-send-loading="Sending…" data-tiquo-passwordless-verify-loading="Signing in…">
+        <input type="submit" class="w-button" value="Send code" data-tiquo-passwordless-button="Verify code"
+          data-tiquo-passwordless-send-loading="Sending…" data-tiquo-passwordless-verify-loading="Verifying…">
       </form>
+      <p class="tq-switch">New to Aethos? <a data-tq-switch href="/tiquo/register">Create a guest account</a></p>
       <a class="tq-join" href="/club">Explore memberships</a>
     </div>
-    <p data-tiquo-show="logged-in"><a href="/tiquo/services">Continue to members events</a></p>
+    <form method="post" data-tq-completion hidden>
+      <h1 class="title-four">Complete your profile</h1>
+      <p class="tq-intro">Your email is verified. What should we call you?</p>
+      <label for="tq-first">First name</label>
+      <input class="w-input" id="tq-first" autocomplete="given-name" required>
+      <div data-tq-family>
+        <label for="tq-last">Last name (optional)</label>
+        <input class="w-input" id="tq-last" autocomplete="family-name">
+      </div>
+      <p role="status" data-tq-feedback></p>
+      <button class="w-button" type="submit">Save and continue</button>
+      <button type="button" class="tq-join" data-tiquo-logout>Sign out</button>
+    </form>
     <p role="status" data-tq-status></p>
   </div>
 </section>

@@ -1,0 +1,39 @@
+<section class="tiquo-section tq-auth" data-tq-login-page>
+  <div class="container">
+    <p class="tq-kicker">Aethos Club</p>
+    <div data-tiquo-show="logged-out">
+      <h1 class="title-four">Create a guest account</h1>
+      <form method="post" data-tiquo-form="passwordless-signup">
+        <div data-tiquo-passwordless="step-1">
+          <p class="tq-intro">Verify your email to create a guest account. Club membership is separate.</p>
+          <label for="tq-email">Email address</label>
+          <input class="w-input" type="email" name="email" id="tq-email" autocomplete="email" data-tiquo-member="email" required>
+        </div>
+        <div data-tiquo-passwordless="step-2" hidden>
+          <label for="tq-token">Verification code</label>
+          <input class="w-input" type="text" name="token" id="tq-token" autocomplete="one-time-code" inputmode="numeric" data-tiquo-member="token" required>
+          <button type="button" data-tq-change-email>Use a different email</button>
+        </div>
+        <p role="status" data-tiquo-message></p>
+        <input type="submit" class="w-button" value="Send code" data-tiquo-passwordless-button="Verify code"
+          data-tiquo-passwordless-send-loading="Sending…" data-tiquo-passwordless-verify-loading="Verifying…">
+      </form>
+      <p class="tq-switch">Already have an account? <a data-tq-switch href="/tiquo/login">Log in</a></p>
+      <a class="tq-join" href="/club">Explore memberships</a>
+    </div>
+    <form method="post" data-tq-completion hidden>
+      <h1 class="title-four">Complete your profile</h1>
+      <p class="tq-intro">Your email is verified. What should we call you?</p>
+      <label for="tq-first">First name</label>
+      <input class="w-input" id="tq-first" autocomplete="given-name" required>
+      <div data-tq-family>
+        <label for="tq-last">Last name (optional)</label>
+        <input class="w-input" id="tq-last" autocomplete="family-name">
+      </div>
+      <p role="status" data-tq-feedback></p>
+      <button class="w-button" type="submit">Save and continue</button>
+      <button type="button" class="tq-join" data-tiquo-logout>Sign out</button>
+    </form>
+    <p role="status" data-tq-status></p>
+  </div>
+</section>

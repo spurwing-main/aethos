@@ -104,3 +104,38 @@ html:not([data-tiquo-auth-ready="true"]) [data-tiquo-form="passwordless-signup"]
 }
 
 [data-tq-login-page] [data-tq-status]:empty { display: none; }
+
+.tiquo-section.tq-auth {
+  padding: clamp(3rem, 9vw, 9rem) 0;
+  background: #252422;
+  color: #faf8f3;
+  overflow-wrap: anywhere;
+}
+.tq-auth [hidden] { display: none !important; }
+.tq-auth .container { display: block; }
+.tq-auth .title-four {
+  font: 400 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif;
+  text-transform: uppercase;
+}
+.tq-auth .tq-kicker {
+  margin: 0 0 1.25rem;
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.tq-auth :is(.tq-intro, .tq-switch, [role="status"]) {
+  margin: 0 0 1.75rem;
+  font: inherit;
+  font-size: .95rem;
+  line-height: 1.5;
+  text-align: center;
+  color: #e0dcd4;
+}
+.tq-auth .tq-switch { margin: 2rem 0 0; }
+.tq-auth a { color: inherit; text-decoration: underline; text-underline-offset: .25em; }
+.tq-auth [role="status"]:empty { display: none; }
+.tq-auth :is(.w-input, .w-button) { display: block; box-sizing: border-box; width: 100%; }
+.tq-auth .w-button { cursor: pointer; white-space: normal; }
+.tq-auth .w-button:disabled { opacity: .6; cursor: wait; }
+.tq-auth :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

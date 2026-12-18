@@ -4,13 +4,15 @@ Use one Webflow Code Embed per file. Paste the file contents directly, outside a
 
 ## Install the member demo
 
-1. Load the matching build first. For local development run `npm run dev` in the public repository and open a demo page with `?env=local`. The existing marked stylesheet link lets the local bundle preview local CSS. The public CDN pin only picks up these changes after a release.
-2. Paste [navigation.html](navigation.html) once, before the main content on each of the nine pages below. Keep it outside the shared header and any wrapper with clipped overflow. The embed hides only the old navigation bars on that page. Remove the embed to restore them.
-3. Keep the existing passwordless form or use [login.html](login.html) in its place. Replace the services and profile embeds, then create the four account pages below using the same page template. No second login form, inline page styles or separate profile script are needed.
+1. Load the matching build first. For local development run `npm run dev` in the public repository and open a demo page with `?env=local`. Choose **Local** in the loader panel to retain the override for the tab. Confirm **Local connected** after following a link. The existing marked stylesheet link lets the local bundle preview local CSS. The public CDN pin only picks up these changes after a release.
+2. Paste [navigation.html](navigation.html) once, before the main content on each of the ten pages below. Keep it outside the shared header and any wrapper with clipped overflow. The embed hides only the old navigation bars on that page. Remove the embed to restore them.
+3. On /tiquo/login replace the entire old login section, including any native Form Block, with [login.html](login.html). Duplicate the page as /tiquo/register and replace only the login body embed with [register.html](register.html). Set the new page title to “Create a guest account”. Each file already includes the OTP and profile completion steps.
+4. Keep the shared demo navigation, SDK, consent bridge and marked stylesheet. Existing profile, account and event embeds need no changes for this update. Do not add a second authentication form, separate completion page or profile controller.
 
 | Page | Body embed | Purpose |
 | --- | --- | --- |
-| /tiquo/login | [Login](login.html) | Email, verification code, change email and link to /club |
+| /tiquo/login | [Member login](login.html) | Email and code for members and returning guests, with a link to Register |
+| /tiquo/register | [Guest registration](register.html) | Email and code, with a link back to Login |
 | /tiquo/services | [Members events](services.html) | Signed-in welcome, up to three upcoming bookings and events across nine destinations. Open event details to book |
 | /tiquo/experiences | [Ericeira experiences](experiences.html) | One destination with category, vibe and date filters |
 | /tiquo/event | [Event](event.html) | Open via a listing to supply the flow and event category |
@@ -22,7 +24,11 @@ Use one Webflow Code Embed per file. Paste the file contents directly, outside a
 
 The logo and general login lead to Members events. Signing in from an event returns to that event, retaining the listing filters. Signing in from an account page returns there. The account dropdown uses the customer name or “My account”. Log out returns to /tiquo/login. The login section supports the [Tiquo passwordless form and logout attributes](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-authentication).
 
-A session identifies a customer. Membership entitlement still needs a separate check. The main menu and Destinations are visual placeholders. The top-level Membership link goes to /club. Book now uses the site's general booking trigger and #reservenow fallback. Opening the Master Booking Modal also requires that module to be enabled for the page.
+Both entry pages use [Tiquo’s email verification flow](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-authentication). When the signed-in session has no customer or no non-blank first name, the page asks for a first name and optionally a missing last name. Save and continue calls the SDK’s updateProfile method. It [creates a missing profile](https://docs.tiquo.co/en/docs/api-reference/customer-api/profile-update) or fills missing names. Existing last names are preserved. A customer with a first name proceeds immediately, including on Register. Switching entry pages carries the allowed return destination and event filters. An existing authenticated session can skip the email step.
+
+**Test with approved accounts.** A verified email can create an account through either route. Saving writes to Tiquo. Check with a returning customer, a new inbox and a sign-in from an event. Verify the event and filters survive switching between Login and Register. The first-name check is a demo onboarding rule, not an access restriction.
+
+A session identifies a signed-in user. Membership entitlement still needs a separate check. The main menu and Destinations are visual placeholders. The top-level Membership link goes to /club. Book now uses the site's general booking trigger and #reservenow fallback. Opening the Master Booking Modal also requires that module to be enabled for the page.
 
 Members Events shows all destinations by default. Filters use actual catalogue values that match the configured vocabulary. Editorial ownership of Home Club stays with Aethos. The profile hides a field named Home Club, but Tiquo must enforce staff-only editing. Confirm the field ID before connecting it. The account navigation becomes a two-column menu on phones.
 
@@ -40,4 +46,4 @@ Bookings use the dates supplied by Tiquo. A venue-managed response displays cont
 
 ## Offline check
 
-Run `npm run verify`. The account browser test serves the built files with a simulated SDK. It covers desktop and phone layouts, keyboard dismissal, login, event and profile returns, editing, logout, account switching, the signed-in landing page, booking history, retries, policy text and the payment manager mount. Real OTP delivery, profile writes, booking and checkout require separate verification.
+Run `npm run verify`. The account browser test serves the built files with a simulated SDK. It covers desktop and phone layouts, keyboard dismissal, login, registration, conditional profile creation, failed saves, event and profile returns, editing, logout, account switching, the signed-in landing page, booking history, retries, policy text and the payment manager mount. Real OTP delivery, profile writes, booking and checkout require separate verification.

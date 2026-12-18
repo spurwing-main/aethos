@@ -31,6 +31,13 @@ function fixture() {
   window.Tiquo = {
     ready(fn) { fn(); },
     onAuthStateChange(fn) { subscribers.push(fn); fn(session); },
+    async updateProfile(patch) {
+      sessionStorage.setItem('lastPatch', JSON.stringify(patch));
+      if (window.rejectNext) { window.rejectNext = false; throw new Error('Simulated network failure'); }
+      const customer = { id:'created', ...session.customer, ...patch };
+      window.setSession({...session, customer});
+      return {success:true, data:{customer}};
+    },
     phoneNumberField: {getCountries: () => []},
     async getFlowServices(flow) {
       if (!flow.startsWith('mvpgaw77')) return { services: [], categories: [] };
@@ -67,7 +74,7 @@ function fixture() {
     getProfileFields: async () => ({ fields: [{name:'Home Club',id:'home',type:'text'}] })
   };
   window.setSession(session);
-  const form = document.querySelector('[data-tiquo-form="passwordless-login"]');
+  const form = document.querySelector('[data-tiquo-form^="passwordless-"]');
   if (form) {
     const steps = form.querySelectorAll('[data-tiquo-passwordless]');
     function step(next) {
@@ -76,7 +83,12 @@ function fixture() {
     step(0);
     form.onsubmit = e => {
       e.preventDefault();
-      if (steps[1].hidden) return step(1);
+      if (steps[1].hidden) {
+        step(1);
+        form.dispatchEvent(new CustomEvent('tiquo:otp-sent'));
+        return;
+      }
+      if (form.elements.email.value === 'new@example.test') return window.setSession({user:{id:'new'},customer:null});
       window.setSession({customer: {id:'demo', firstName:'Demo', lastName:'Visitor'}});
     };
   }
@@ -108,11 +120,12 @@ function fixture() {
       if (url.pathname === '/bundle.js') return route.fulfill({body:bundle,contentType:'application/javascript'});
       const nav = url.pathname === '/' ? '' : embed('navigation');
       let body = '';
+      if (url.pathname === '/tiquo/register') body = embed('register');
       if (url.pathname === '/tiquo/login') {
         body = embed('login');
         if (url.searchParams.has('native')) {
           body = body.replace('data-tq-login-page','').replace(/<button.*data-tq-change-email.*<\/button>/,'')
-            .replace('Continue to members events</a>', 'Continue</a><a data-tiquo-logout data-tiquo-logout-redirect="/login"></a>');
+            .replace(/<form method="post" data-tq-completion[\s\S]*?<\/form>/,'<a data-tiquo-logout data-tiquo-logout-redirect="/login"></a>');
         }
       }
       const slug = url.pathname.split('/').pop();
@@ -135,16 +148,16 @@ function fixture() {
     await loc('[data-tq-login]').click();
     await page.waitForURL('**/tiquo/login?**');
     assert(!/secret|token|tracking/.test(page.url()));
-    const send = async () => {
-      await loc('[name=email]').fill('demo@example.test');
-      await loc('[type=submit]').click();
+    const send = async (email = 'demo@example.test') => {
+      await loc('[name=email]').fill(email);
+      await loc('input[type=submit]').click();
       await loc('[name=token]').waitFor();
     };
     await send();
     await Promise.all([page.waitForEvent('load'), loc('[data-tq-change-email]').click()]);
     await send();
     await loc('[name=token]').fill('123456');
-    await loc('[type=submit]').click();
+    await loc('input[type=submit]').click();
     await page.waitForURL('**/tiquo/event?**');
     const query = new URL(page.url()).searchParams;
     assert.deepEqual([...query.keys()].sort(), ['categoryId','flow','tqDay','tqListing','vibe','vibe']);
@@ -182,15 +195,67 @@ function fixture() {
     assert(await loc('[data-ap-personal]').isHidden());
     await loc('.ap-link').first().click();
     await page.waitForURL('**/tiquo/login?returnTo=profile');
-    await page.evaluate(() => window.setSession({user:{id:'new'}}));
-    await page.waitForURL('**/tiquo/profile');
+    const save = loc('[data-tq-completion] [type=submit]');
+    const verify = async email => {
+      await send(email);
+      assert(await loc('[name=token]').evaluate(el => el === document.activeElement));
+      await loc('[name=token]').fill('123456');
+      await loc('input[type=submit]').click();
+    };
+    const lastPatch = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('lastPatch')));
+    await verify('new@example.test');
+    await save.waitFor();
     assert.equal(await loc('[data-tq-name]').textContent(),'My account');
+    assert(await loc('[name=email]').isHidden());
+    await loc('#tq-first').fill('   ');
+    await save.click();
+    assert.equal(await lastPatch(), null);
+    await loc('#tq-first').fill('  Alex  ');
+    await page.evaluate(() => window.rejectNext = true);
+    await save.click();
+    assert.match(await loc('[data-tq-feedback]').innerText(), /try again/);
+    assert.equal(await loc('#tq-first').inputValue(), '  Alex  ');
+    await save.click();
+    await page.waitForURL('**/tiquo/profile');
+    assert.deepEqual(await lastPatch(), {firstName:'Alex'});
+    assert.equal(await loc('[data-tq-name]').textContent(),'Alex');
+    await page.evaluate(() => window.setSession(null));
+    await goto('/tiquo/login?returnTo=event&flow=abc&categoryId=xyz&vibe=Music&token=secret');
+    await loc('[data-tq-switch]').click();
+    await page.waitForURL('**/tiquo/register?**');
+    assert(!page.url().includes('secret'));
+    assert.equal(await loc('[data-tq-switch]').getAttribute('href'), '/tiquo/login?returnTo=event&flow=abc&categoryId=xyz&vibe=Music');
+    assert(await loc('[data-tiquo-form=passwordless-signup]').isVisible());
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'registration overflow');
+    await verify('new@example.test');
+    await save.waitFor();
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'completion overflow');
+    await loc('#tq-first').fill('Kai');
+    await loc('#tq-last').fill(' Taylor ');
+    await save.click();
+    await page.waitForURL(origin + '/tiquo/event?flow=abc&categoryId=xyz&vibe=Music');
+    assert.deepEqual(await lastPatch(), {firstName:'Kai',lastName:'Taylor'});
+    await page.evaluate(() => window.setSession(null));
+    await goto('/tiquo/register?returnTo=profile');
+    await verify('demo@example.test');
+    await page.waitForURL('**/tiquo/profile');
+    assert.deepEqual(await lastPatch(), {firstName:'Kai',lastName:'Taylor'});
+    await page.evaluate(() => window.setSession(null));
+    await goto('/tiquo/register?returnTo=profile');
+    await page.evaluate(() => window.setSession({user:{id:'pending'}, customer:{id:'x',lastName:'Existing'}}));
+    assert(await loc('#tq-last').isHidden());
+    await loc('#tq-first').fill('Draft');
+    await page.evaluate(() => window.setSession({user:{id:'other'}, customer:null}));
+    assert.equal(await loc('#tq-first').inputValue(), '');
+    assert(await loc('#tq-last').isVisible());
+    await loc('[data-tq-completion] [data-tiquo-logout]').click();
+    await page.waitForURL('**/tiquo/login?returnTo=profile');
     await page.evaluate(() => window.setSession(null));
     await goto('/tiquo/login?native=1&returnTo=https://other.test');
     assert.equal(await loc('.tiquo-section [data-tiquo-logout]').getAttribute('data-tiquo-logout-redirect'),'/tiquo/login');
     await send();
     await loc('[name=token]').fill('123456');
-    await loc('[type=submit]').click();
+    await loc('input[type=submit]').click();
     await page.waitForURL(origin + '/tiquo/services');
     await goto('/tiquo/login?returnTo=event&flow=incomplete');
     await page.waitForURL(origin + '/tiquo/services');
@@ -245,7 +310,7 @@ function fixture() {
     await asCustomer('member');
     await page.waitForURL('**/tiquo/payment');
     assert.deepEqual(errors, []);
-    console.log('PASS demo navigation, login, event return, profile, logout, native form, signed-in landing, account pages and session changes');
+    console.log('PASS demo navigation, login, signup, conditional profile completion, event return, profile, logout, native form, signed-in landing, account pages and session changes');
   } finally {
     await browser.close();
   }
