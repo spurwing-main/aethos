@@ -1,5 +1,8 @@
 import { persistentStorage } from '../utils/storage.js';
 
+// The demo is one Club journey, even when a listing filters by destination.
+const isTiquoPage = pathname => /^\/tiquo(?:\/|$)/.test(pathname);
+
 // The Webflow footer owns persisted pageshow restoration. A cached page retains
 // this listener and must not be mounted again on Back or Forward.
 export function initPageTransition(root = document, aethos = window.aethos) {
@@ -113,8 +116,9 @@ export function initPageTransition(root = document, aethos = window.aethos) {
 			prerenderLink(destinationUrl.href);
 
 			// Determine current and target themes and destinations
-			const currentTheme = aethos.settings.theme || "default";
-			const currentDestination = aethos.settings.destinationSlug || "default"; // Track current destination
+			const fromTiquo = isTiquoPage(window.location.pathname);
+			const currentTheme = fromTiquo ? "club" : aethos.settings.theme || "default";
+			const currentDestination = aethos.settings.destinationSlug || "default";
 
 			const { targetTheme, targetDestination } = getThemeAndDestinationFromUrl(
 				destinationUrl.pathname,
@@ -140,8 +144,10 @@ export function initPageTransition(root = document, aethos = window.aethos) {
 				return;
 			}
 
-			// Play transition if themes or destinations are different
-			if (currentTheme !== targetTheme || currentDestination !== targetDestination) {
+			// Keep destination transitions on the main site. Demo links only compare themes.
+			const destinationChanged = !fromTiquo && !isTiquoPage(destinationUrl.pathname)
+				&& currentDestination !== targetDestination;
+			if (currentTheme !== targetTheme || destinationChanged) {
 				playPageTransition(currentTheme, targetTheme, () => {
 					aethos.log("Navigating with transition:", destinationUrl.href);
 					persistentStorage.setItem("aethos_transition", "true");
@@ -160,8 +166,7 @@ export function initPageTransition(root = document, aethos = window.aethos) {
 	});
 
 	function getThemeAndDestinationFromUrl(pathname, searchParams) {
-		// Check for /club or /clubs at the start of the URL
-		if (pathname.startsWith("/club") || pathname.startsWith("/clubs")) {
+		if (isTiquoPage(pathname) || pathname.startsWith("/club")) {
 			return { targetTheme: "club", targetDestination: "default" };
 		}
 
