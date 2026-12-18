@@ -1,0 +1,90 @@
+<!-- Webflow Code Embed. Place outside any Form Block, once per page.
+     For approved portals add the real slug in data-portal-slug below.
+     Extended fields use the Tiquo profile module in the site bundle. -->
+<section class="ae-profile" data-aethos-profile data-portal-slug="" aria-label="My profile">
+  <div class="ap-inner">
+    <div data-tiquo-show="logged-out">
+      <a class="ap-link" href="/tiquo/login?returnTo=profile">Log in to your account</a>
+    </div>
+    <div data-tiquo-show="logged-in">
+      <header class="ap-head">
+        <div class="ap-avatar">
+          <img data-tiquo-customer="profilePhoto" alt="Profile photo" width="96" height="96">
+        </div>
+        <div>
+          <p class="ap-kicker">My profile</p>
+          <h2><span data-tiquo-customer="titleText"></span> <span data-tiquo-customer="displayName"></span></h2>
+          <p data-tiquo-customer="email"></p>
+        </div>
+      </header>
+
+      <form class="ap-section ap-stack" method="post" data-tiquo-form="profile" data-ap-personal>
+        <h3>Personal details</h3>
+        <div class="ap-grid">
+          <label><span class="ap-label">Title</span>
+            <select data-tiquo-profile="title" autocomplete="honorific-prefix">
+              <option value="">No title</option>
+              <option value="mr">Mr</option><option value="mrs">Mrs</option>
+              <option value="ms">Ms</option><option value="miss">Miss</option>
+              <option value="mx">Mx</option><option value="dr">Dr</option>
+              <option value="prof">Prof</option><option value="other">Other</option>
+            </select>
+          </label>
+          <label class="ap-custom-title"><span class="ap-label">Other title</span>
+            <input type="text" data-tiquo-profile="customTitle">
+          </label>
+          <label><span class="ap-label">First name (required)</span>
+            <input type="text" autocomplete="given-name" data-tiquo-profile="firstName" required>
+          </label>
+          <label><span class="ap-label">Last name</span>
+            <input type="text" autocomplete="family-name" data-tiquo-profile="lastName">
+          </label>
+          <label><span class="ap-label">Preferred name</span>
+            <input type="text" autocomplete="nickname" data-tiquo-profile="nickname">
+          </label>
+          <label data-ap-phone><span class="ap-label">Phone, including country code</span>
+            <input type="tel" autocomplete="tel" data-tiquo-profile="phone" placeholder="+44 …">
+          </label>
+          <label class="ap-wide"><span class="ap-label">Change profile photo</span>
+            <input type="file" data-tiquo-profile="profilePhoto" accept="image/jpeg,image/png,image/webp,image/gif">
+            <small>Choose a JPG, PNG, WebP or GIF up to 5 MB. Save to update your photo.</small>
+          </label>
+        </div>
+        <div class="ap-actions">
+          <button type="submit">Save personal details</button>
+          <p role="status" data-tiquo-message></p>
+        </div>
+      </form>
+
+      <div data-ap-extra></div>
+
+      <form class="ap-section ap-stack" method="post" data-tiquo-form="profile" data-ap-preferences>
+        <h3>Communication preferences</h3>
+        <label class="ap-check"><input type="checkbox" data-tiquo-profile-parameter="system_marketing_opt_in">Send me marketing emails from Aethos</label>
+        <label class="ap-check"><input type="checkbox" data-tiquo-profile-parameter="system_sms_opt_in">Send me marketing text messages from Aethos</label>
+        <div class="ap-actions">
+          <button type="submit">Save preferences</button>
+          <p role="status" data-tiquo-message></p>
+        </div>
+      </form>
+
+      <div class="ap-section ap-stack">
+        <h3>Account information</h3>
+        <dl class="ap-grid">
+          <div><dt>Customer number</dt><dd data-tiquo-customer="customerNumber"></dd></div>
+          <div><dt>Customer ID</dt><dd data-tiquo-customer="id"></dd></div>
+          <div><dt>Customer status</dt><dd data-tiquo-customer="status"></dd></div>
+          <div><dt>Source</dt><dd data-tiquo-customer-parameter="system_source"></dd></div>
+          <div><dt>Primary email</dt><dd data-tiquo-customer="email"></dd></div>
+          <div><dt>Primary phone</dt><dd data-tiquo-customer="phone"></dd></div>
+          <div><dt>Profile created</dt><dd><time data-tiquo-customer="createdAt" data-tiquo-date-format="date" data-tiquo-locale="en-GB"></time></dd></div>
+          <div><dt>First active</dt><dd><time data-tiquo-customer="firstActiveAt" data-tiquo-date-format="date" data-tiquo-locale="en-GB"></time></dd></div>
+          <div><dt>Total orders</dt><dd data-tiquo-customer="totalOrders"></dd></div>
+          <div><dt>Total spent</dt><dd data-tiquo-customer="totalSpent"></dd></div>
+        </dl>
+      </div>
+      <a href="/tiquo/login" class="ap-link" data-tiquo-logout data-tiquo-logout-redirect="/tiquo/login">Log out</a>
+      <p class="ap-note" role="status" data-ap-status></p>
+    </div>
+  </div>
+</section>

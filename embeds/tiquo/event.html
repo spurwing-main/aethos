@@ -1,0 +1,51 @@
+<section class="tqe" data-aethos-event>
+  <div class="tqe-wrap">
+    <a href="/tiquo/services" data-back>← Back to events</a>
+    <p role="status" data-state>Loading event…</p>
+    <button type="button" data-retry hidden>Try again</button>
+    <article hidden>
+      <header class="tqe-heading">
+        <p class="tqe-kicker" data-place></p>
+        <h1></h1>
+      </header>
+      <div class="tqe-layout">
+        <div>
+          <figure hidden>
+            <img alt="">
+            <div class="tqe-bar" data-gallery-nav hidden>
+              <button type="button" data-prev-image>Previous image</button>
+              <span aria-live="polite" data-counter></span>
+              <button type="button" data-next-image>Next image</button>
+            </div>
+          </figure>
+          <p data-copy></p>
+        </div>
+        <div class="tqe-panel">
+          <h2>Tickets</h2>
+          <ul data-tickets></ul>
+          <button type="button" data-book aria-haspopup="dialog">Book now</button>
+          <p class="tqe-note">Choose a time and ticket in Tiquo. You may need to sign in to see your options.</p>
+          <section class="tqe-week">
+            <h2>Availability for one</h2>
+            <div class="tqe-bar">
+              <button type="button" data-prev-week disabled>Previous week</button>
+              <button type="button" data-next-week>Next week</button>
+            </div>
+            <p data-range></p>
+            <p class="tqe-note" data-week-status role="status"></p>
+            <ul data-dates aria-label="Dates with availability"></ul>
+            <button type="button" data-retry-week hidden>Retry dates</button>
+          </section>
+        </div>
+      </div>
+    </article>
+  </div>
+  <dialog aria-label="Tiquo booking" data-lenis-prevent>
+    <div class="tqe-bar">
+      <span class="tql-meta"></span>
+      <button type="button">Close</button>
+    </div>
+    <p>Live booking system. Stop before confirming or paying.</p>
+    <div data-booking></div>
+  </dialog>
+</section>

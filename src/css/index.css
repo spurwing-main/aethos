@@ -1,3 +1,5 @@
+@import "./navigation.css";
+@import "./catalogue.css";
 @import "./auth.css";
 @import "./profile.css";
 @import "./listings.css";

@@ -86,3 +86,21 @@ html:not([data-tiquo-auth-ready="true"]) [data-tiquo-form="passwordless-signup"]
 .tiquo-section:has([data-tiquo-form^="passwordless-"]) [data-tiquo-member="token"]::placeholder {
   letter-spacing: normal;
 }
+
+.tiquo-section [data-tq-change-email],
+.tiquo-section .tq-join {
+  display: block;
+  margin: .75rem auto;
+  padding: .6rem;
+  font: inherit;
+  font-size: .875rem;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+[data-tq-login-page] [data-tq-status]:empty { display: none; }

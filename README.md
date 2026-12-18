@@ -2,6 +2,7 @@
 
 Public JavaScript, CSS, structured data and browser regression fixtures for Aethos. This directory retains the original `spurwing-main/aethos` repository, branches and history.
 
+- [Tiquo demo embeds](embeds/tiquo/README.md) contain the copyable navigation, account pages, listings and recovery templates.
 - `loader.js` selects the pinned bundle or an explicitly requested local build.
 - `src/index.js` starts the registry in `src/modules/index.js` after the head's DOMContentLoaded signal.
 - `src/modules/` contains the Tiquo controllers, site helpers and independent components. The registry owns startup order. `site-api.js` exposes methods to Webflow embeds on the existing `window.aethos` object. Only successful required startup sets `aethosScriptsLoaded`. Optional background requests run independently.

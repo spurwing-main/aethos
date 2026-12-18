@@ -283,7 +283,8 @@ export function initTiquoProfile(scope = document) {
 				lock(null);
 				notice.textContent = '';
 				for (const form of root.querySelectorAll('[data-tiquo-form]')) {
-					form.reset();
+					// On first login the SDK may already have populated these fields.
+					if (current !== null) form.reset();
 					form.querySelector('[data-tiquo-message]').textContent = '';
 				}
 				current = owner;

@@ -1,0 +1,64 @@
+.tq-test {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
+  max-width: 74rem;
+  margin: auto;
+  padding: 1rem;
+  color: #faf8f4;
+  font: 400 0.95rem/1.5 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.tq-test article,
+.tq-test [data-tiquo-empty] {
+  background: #302e2c;
+  padding: 1.25rem;
+}
+
+.tq-test article:has(h3:empty),
+.tq-test [hidden],
+.tq-test img:not([src]),
+.tq-test img[src=""] {
+  display: none;
+}
+
+.tq-test img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin-bottom: 1rem;
+}
+
+.tq-test h3 {
+  font: 400 1.6rem/1.15 Georgia, serif;
+  margin: 0.5rem 0 1rem;
+  color: inherit;
+}
+
+.tq-test small {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tq-test dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid #67635e;
+  padding-top: 1rem;
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+}
+
+.tq-test dt {
+  color: #cdc6bb;
+}
+
+.tq-test dd {
+  margin: 0;
+}
+
+.tq-test dd:empty::before {
+  content: "—";
+}

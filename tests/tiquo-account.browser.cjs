@@ -1,0 +1,170 @@
+// Use the real embeds and built assets, with only in-memory test pages and a fake SDK.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { chromium } = require('playwright');
+const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
+const embed = name => read('embeds/tiquo/' + name + '.html');
+const origin = 'https://demo.test';
+const bundle = read('dist/bundle.js');
+const css = read('dist/styles.css');
+
+function fixture() {
+  window.aethos = {
+    boot: { project: 'aethos', domReady: Promise.resolve(), ready() {} },
+    log() {}, settings: {}, helpers: {}, functions: {}, anim: {}, nav: {}, map: {}, destinations: {}, themes: {}
+  };
+  const subscribers = [];
+  let session = JSON.parse(sessionStorage.getItem('demo'));
+  window.setSession = value => {
+    session = value;
+    sessionStorage.setItem('demo', JSON.stringify(value));
+    document.documentElement.dataset.tiquoAuthReady = 'true';
+    for (const block of document.querySelectorAll('[data-tiquo-show]')) {
+      block.style.display = (block.dataset.tiquoShow === 'logged-in') === !!value ? '' : 'none';
+    }
+    for (const field of document.querySelectorAll('input[data-tiquo-profile="firstName"]')) {
+      field.value = value?.customer?.firstName || '';
+    }
+    subscribers.forEach(fn => fn(value));
+  };
+  window.Tiquo = {
+    ready(fn) { fn(); },
+    onAuthStateChange(fn) { subscribers.push(fn); fn(session); },
+    phoneNumberField: {getCountries: () => []},
+    getProfileFields: async () => ({ fields: [] })
+  };
+  window.setSession(session);
+  const form = document.querySelector('[data-tiquo-form="passwordless-login"]');
+  if (form) {
+    const steps = form.querySelectorAll('[data-tiquo-passwordless]');
+    function step(next) {
+      steps.forEach((el, i) => { el.hidden = el.querySelector('input').disabled = i !== next; });
+    }
+    step(0);
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (steps[1].hidden) return step(1);
+      window.setSession({customer: {id:'demo', firstName:'Demo', lastName:'Visitor'}});
+    };
+  }
+  for (const el of document.querySelectorAll('[data-tiquo-logout]')) {
+    el.onclick = e => {
+      e.preventDefault();
+      window.setSession(null);
+      location.assign(el.dataset.tiquoLogoutRedirect);
+    };
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.AETHOS_CHROMIUM});
+  try {
+    const page = await browser.newPage({serviceWorkers:'block'});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(4500);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin === 'https://ibe.hotelchamp.io') {
+        return route.fulfill({body:'window.__HC__ = {ibe:{search(){window.bookingOpened = true;}}};',contentType:'application/javascript'});
+      }
+      if (url.origin !== origin || route.request().method() !== 'GET') {
+        errors.push('Unexpected ' + route.request().method() + ' ' + url.origin);
+        return route.abort();
+      }
+      if (url.pathname === '/bundle.js') return route.fulfill({body:bundle,contentType:'application/javascript'});
+      const nav = url.pathname === '/' ? '' : embed('navigation');
+      let body = '';
+      if (url.pathname === '/tiquo/login') {
+        body = embed('login');
+        if (url.searchParams.has('native')) {
+          body = body.replace('data-tq-login-page','').replace(/<button.*data-tq-change-email.*<\/button>/,'')
+            .replace('Continue to members events</a>', 'Continue</a><a data-tiquo-logout data-tiquo-logout-redirect="/login"></a>');
+        }
+      }
+      if (url.pathname === '/tiquo/profile') body = embed('profile');
+      return route.fulfill({contentType:'text/html',body:'<!doctype html><style>body{margin:0}' + css +
+        '</style><div class="site-header"><div class="headers">Old</div><div data-mbm-shared>Shared</div></div>' +
+        '<div class="page-wrap">' + nav + '<main>' + body + '</main></div><script>(' + fixture +
+        ')()</script><script type="module" src="/bundle.js"></script>'});
+    });
+    const loc = selector => page.locator(selector);
+    const goto = path => page.goto(origin + path);
+    await goto('/');
+    assert(await loc('.headers').isVisible());
+    await goto('/tiquo/event?flow=abc-123&categoryId=xyz&tqListing=experiences&vibe=Active&vibe=Nature&tqDay=2027-01-01&email=secret&token=123&_gl=tracking');
+    assert(await loc('.headers').isHidden());
+    assert(await loc('[data-mbm-shared]').isVisible());
+    assert.equal(await loc('[data-mbm-trigger="general"]').getAttribute('href'), '#reservenow');
+    await loc('[data-mbm-trigger]').click();
+    await page.waitForFunction(() => window.bookingOpened);
+    await loc('[data-tq-login]').click();
+    await page.waitForURL('**/tiquo/login?**');
+    assert(!/secret|token|tracking/.test(page.url()));
+    const send = async () => {
+      await loc('[name=email]').fill('demo@example.test');
+      await loc('[type=submit]').click();
+      await loc('[name=token]').waitFor();
+    };
+    await send();
+    await Promise.all([page.waitForEvent('load'), loc('[data-tq-change-email]').click()]);
+    await send();
+    await loc('[name=token]').fill('123456');
+    await loc('[type=submit]').click();
+    await page.waitForURL('**/tiquo/event?**');
+    const query = new URL(page.url()).searchParams;
+    assert.deepEqual([...query.keys()].sort(), ['categoryId','flow','tqDay','tqListing','vibe','vibe']);
+    assert.deepEqual(query.getAll('vibe'), ['Active','Nature']);
+    assert.equal(query.get('categoryId'),'xyz');
+    assert.equal(await loc('[data-tq-name]').textContent(), 'Demo Visitor');
+    await loc('.tqa summary').press('Enter');
+    await loc('.tqa-panel a').focus();
+    await page.keyboard.press('Escape');
+    assert(await loc('.tqa-panel').isHidden());
+    assert(await loc('.tqa summary').evaluate(el => el === document.activeElement));
+    await loc('.tqa summary').click();
+    await loc('[data-mbm-shared]').click();
+    assert(await loc('.tqa-panel').isHidden());
+    for (const width of [1440, 992, 768, 390, 320]) {
+      await page.setViewportSize({width, height:780});
+      await loc('.tqa summary').click();
+      const panel = await loc('.tqa-panel').boundingBox();
+      assert(panel && panel.x >= 0 && panel.x + panel.width <= width, 'dropdown width ' + width);
+      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), 'overflow at ' + width);
+      await page.keyboard.press('Escape');
+    }
+    await loc('.tqa summary').click();
+    await loc('.tqa-panel a').click();
+    await page.waitForURL('**/tiquo/profile');
+    await loc('[data-ap-extra] form').first().waitFor();
+    assert.equal(await loc('[data-tiquo-profile="firstName"]').inputValue(), 'Demo');
+    await loc('[data-tiquo-profile="firstName"]').fill('Updated');
+    assert(await loc('[data-ap-cancel]').isVisible());
+    await loc('.tqa summary').click();
+    await loc('.tqa [data-tiquo-logout]').click();
+    await page.waitForURL('**/tiquo/login');
+    await goto('/tiquo/profile');
+    assert(await loc('[data-ap-personal]').isHidden());
+    await loc('.ap-link').first().click();
+    await page.waitForURL('**/tiquo/login?returnTo=profile');
+    await page.evaluate(() => window.setSession({user:{id:'new'}}));
+    await page.waitForURL('**/tiquo/profile');
+    assert.equal(await loc('[data-tq-name]').textContent(),'My account');
+    await page.evaluate(() => window.setSession(null));
+    await goto('/tiquo/login?native=1&returnTo=https://other.test');
+    assert.equal(await loc('.tiquo-section [data-tiquo-logout]').getAttribute('data-tiquo-logout-redirect'),'/tiquo/login');
+    await send();
+    await loc('[name=token]').fill('123456');
+    await loc('[type=submit]').click();
+    await page.waitForURL(origin + '/tiquo/services');
+    await goto('/tiquo/login?returnTo=event&flow=incomplete');
+    await page.waitForURL(origin + '/tiquo/services');
+    await goto('/tiquo/login');
+    await page.waitForURL(origin + '/tiquo/services');
+    assert.deepEqual(errors, []);
+    console.log('PASS demo navigation, login, event return, profile, logout and native form');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

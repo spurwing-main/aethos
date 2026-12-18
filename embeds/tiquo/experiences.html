@@ -1,0 +1,68 @@
+<section class="tql" data-aethos-listings data-experiences data-event-page="/tiquo/event">
+  <div class="tql-wrap">
+    <p class="tql-meta tql-destination">Ericeira</p>
+    <div class="tql-bar">
+      <h1>All experiences</h1>
+      <button type="button" data-retry hidden>Retry loading experiences</button>
+    </div>
+    <div hidden>
+      <div data-flow="c9kms2jg-uv2t-nvpb-mqrxpc66" data-kind="events" data-label="Ericeira experiences"></div>
+      <!-- Optional test labels for Buddha Eden Garden, Yoga and Pilates. -->
+      <span data-sample="qh792bmf7ggmkzvd8bhebzvg9x8985fr" data-category="Culture" data-vibe="Discovery|Nature"></span>
+      <span data-sample="qh73g73d4htz0fd29yf8q4xsk189jy04" data-category="Wellbeing" data-vibe="Active|Self Care"></span>
+      <span data-sample="qh78pyscwzzyc65t3p80gwa67x8c761k" data-category="Wellbeing" data-vibe="Active"></span>
+    </div>
+    <fieldset data-controls disabled>
+      <div class="tql-facets">
+        <fieldset data-filter="category" data-labels="Amenities|Connection|Culture|Different Rules|Experience|Wellbeing|Regular Happening|Upcoming Happening|Spa">
+          <legend>Category</legend><div data-options></div>
+        </fieldset>
+        <fieldset data-filter="vibe" data-labels="Active|Adventure|All seasons|Autumn|Celebration|Complimentary|Cosy|Creative|Culinary|Discovery|Fun|Learning|Nature|Networking|Party|Romantic|Self Care|Summer|Tasting|Winter">
+          <legend>Vibe</legend><div data-options></div>
+        </fieldset>
+        <fieldset>
+          <legend>Date</legend>
+          <label class="tql-date">Start date<input type="date" data-from></label>
+          <label class="tql-date">End date<input type="date" data-to></label>
+          <p class="tql-info">Local availability for one person. Leave the end date blank for a single day.</p>
+        </fieldset>
+      </div>
+      <div class="tql-bar">
+        <label><input type="checkbox" data-examples>Use sample categories and vibes for this test</label>
+        <div class="tql-actions">
+          <button type="button" data-clear>Clear all</button>
+          <button type="button" data-apply>Apply filters</button>
+        </div>
+      </div>
+      <p role="alert" data-date-message></p>
+    </fieldset>
+    <p class="tql-info" role="status">Loading experiences…</p>
+    <details class="tql-diagnostics">
+      <summary>Flow counts and loading times</summary>
+      <p class="tql-info" data-report></p>
+    </details>
+    <p data-empty hidden></p>
+    <div class="tql-grid" data-results></div>
+  </div>
+
+  <template>
+    <article>
+      <img loading="lazy" alt="" hidden>
+      <div class="tql-body">
+        <p class="tql-meta" data-place></p>
+        <p class="tql-meta" data-format></p>
+        <h3></h3>
+        <p data-match-date hidden></p>
+        <p class="tql-info" data-classification></p>
+        <details>
+          <summary>Description</summary>
+          <p></p>
+        </details>
+        <ul></ul>
+        <div class="tql-card-actions">
+          <a data-view-event hidden>View event</a>
+        </div>
+      </div>
+    </article>
+  </template>
+</section>

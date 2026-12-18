@@ -1,0 +1,25 @@
+<!-- Use instead of the existing form, outside any Webflow Form Block. -->
+<section class="tiquo-section" data-tq-login-page>
+  <div class="container">
+    <div data-tiquo-show="logged-out">
+      <h1 class="title-four">Log in or join</h1>
+      <form method="post" data-tiquo-form="passwordless-login">
+        <div data-tiquo-passwordless="step-1">
+          <label for="tq-email">Email address</label>
+          <input class="w-input" type="email" name="email" id="tq-email" autocomplete="email" data-tiquo-member="email" required>
+        </div>
+        <div data-tiquo-passwordless="step-2">
+          <label for="tq-token">Verification code</label>
+          <input class="w-input" type="text" name="token" id="tq-token" autocomplete="one-time-code" inputmode="numeric" data-tiquo-member="token" required>
+          <button type="button" data-tq-change-email>Use a different email</button>
+        </div>
+        <p role="status" data-tiquo-message></p>
+        <input type="submit" class="w-button" value="Send code" data-tiquo-passwordless-button="Sign in"
+          data-tiquo-passwordless-send-loading="Sending…" data-tiquo-passwordless-verify-loading="Signing in…">
+      </form>
+      <a class="tq-join" href="/club">Explore memberships</a>
+    </div>
+    <p data-tiquo-show="logged-in"><a href="/tiquo/services">Continue to members events</a></p>
+    <p role="status" data-tq-status></p>
+  </div>
+</section>

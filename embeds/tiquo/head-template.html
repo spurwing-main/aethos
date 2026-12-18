@@ -1,0 +1,34 @@
+<!-- Recovery only. Replace all three placeholders. Install once, before Usercentrics. -->
+<script id="tiquo-sdk" src="https://tiquo.app/tiquo/v1/tiquo.js" data-tiquo-public-key="YOUR_TIQUO_PUBLIC_KEY" data-tiquo-consent="cookieless" defer=""></script>
+<script>
+(() => {
+  const sdk = document.getElementById('tiquo-sdk');
+  const serviceId = 'YOUR_UC_SERVICE_ID';
+
+  // Let Usercentrics restore consent on each visit.
+  try {
+    localStorage.removeItem('tiquo_consent_' + sdk.dataset.tiquoPublicKey);
+  } catch {}
+
+  window.addEventListener('UC_CONSENT', ({ detail }) => {
+    const service = detail?.services?.[serviceId];
+
+    const granted =
+      detail?.consent?.setting?.id === 'YOUR_UC_SETTINGS_ID' &&
+      detail.consent.type === 'EXPLICIT' &&
+      service?.essential === false &&
+      service.consent?.type === 'EXPLICIT' &&
+      service.consent.given === true;
+
+    const mode = granted ? 'full' : 'cookieless';
+
+    // UC can initialise before or after the deferred SDK.
+    sdk.dataset.tiquoConsent = mode;
+
+    const tiquo = window.Tiquo;
+    if (tiquo && tiquo.getConsent() !== mode) {
+      tiquo.setConsent(mode);
+    }
+  });
+})();
+</script>

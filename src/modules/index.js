@@ -12,6 +12,7 @@ import { initWellnessTabs } from './wellness-tabs.js';
 import { initSplitText, initSplitTextBasic } from './split-text.js';
 import { initTranslation } from './translation.js';
 import { previewTiquoStyles } from './tiquo-styles.js';
+import { initTiquoAccount } from './tiquo-account.js';
 import { initTiquoProfile } from './tiquo-profile.js';
 import { initTiquoListings } from './tiquo-listings.js';
 import { initTiquoEvent } from './tiquo-event.js';
@@ -108,6 +109,7 @@ function required(name, start) {
 export const modules = [
 	{ name: 'tiquoStyles', init: () => previewTiquoStyles() },
 	{ name: 'tiquoProfile', init: initTiquoProfile },
+	{ name: 'tiquoAccount', init: initTiquoAccount },
 	{ name: 'tiquoListings', init: initTiquoListings },
 	{ name: 'tiquoEvent', init: initTiquoEvent },
 	required('siteSetup', initSiteSetup),
