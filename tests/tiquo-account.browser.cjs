@@ -71,7 +71,18 @@ function fixture() {
       root.append(frame);
       return frame;
     },
-    getProfileFields: async () => ({ fields: [{name:'Home Club',id:'home',type:'text'}] })
+    getProfileFields: async () => ({ fields: [
+      {name:'Home Club',id:'home',type:'text',value:'Private'},
+      {name:'Job title',id:'job',type:'text',defaultValue:'Private'},
+      {name:'TikTok',id:'tiktok',type:'text'},
+      {name:'Primary Nationality',id:'nationality',type:'select',options:[{value:'gb', label:'British'}]},
+      {name:'Industry',id:'industry',type:'select',options:[{value:'design',label:'Design'}]},
+      {name:'Pronouns',id:'pronouns',type:'select',options:[{value:'they',label:'They'}]},
+      {name:'What should we call you?',id:'called',type:'text'},
+      {name:'LinkedIn URL',id:'linkedin',type:'text'},
+      {name:'Instagram Handle',id:'instagram',type:'text',defaultValue:'example'},
+      {name:'Cities you visit',id:'cities',type:'multiselect',options:[{value:'rome',label:'Rome'}]}
+    ].map(field => ({...field, value:session?.customer?.profileParameters?.[field.id] ?? field.value})) })
   };
   window.setSession(session);
   const form = document.querySelector('[data-tiquo-form^="passwordless-"]');
@@ -89,16 +100,16 @@ function fixture() {
         return;
       }
       if (form.elements.email.value === 'new@example.test') return window.setSession({user:{id:'new'},customer:null});
-      window.setSession({customer: {id:'demo', firstName:'Demo', lastName:'Visitor'}});
+      window.setSession({customer: {id:'demo', firstName:'Demo', lastName:'Visitor',email:'demo@example.test'}});
     };
   }
-  for (const el of document.querySelectorAll('[data-tiquo-logout]')) {
-    el.onclick = e => {
-      e.preventDefault();
-      window.setSession(null);
-      location.assign(el.dataset.tiquoLogoutRedirect);
-    };
-  }
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-tiquo-logout]');
+    if (!el) return;
+    e.preventDefault();
+    window.setSession(null);
+    location.assign(el.dataset.tiquoLogoutRedirect);
+  });
 }
 
 (async () => {
@@ -185,7 +196,44 @@ function fixture() {
     await page.waitForURL('**/tiquo/profile');
     await loc('[data-ap-extra] form').first().waitFor();
     assert.equal(await loc('[data-tiquo-profile="firstName"]').inputValue(), 'Demo');
-    assert.equal(await loc('[data-custom-fields]').count(), 0);
+    const extra = loc('[data-custom-fields]');
+    await extra.waitFor();
+    assert.deepEqual(await extra.locator('.ap-label').allTextContents(), [
+      'Industry', 'Pronouns', 'Primary nationality', 'What should we call you?',
+      'LinkedIn URL', 'Instagram handle', 'Cities you visit'
+    ]);
+    assert.equal(await extra.locator('select:not([multiple])').count(), 3);
+    assert.equal(await loc('[data-ap-preferences]').count(), 0);
+    assert.equal(await loc('[data-tiquo-profile="nickname"]').count(), 1);
+    assert.equal(await loc('[data-ap-extra] input[type=email]').getAttribute('readonly'), '');
+    assert.equal(await loc('[data-ap-extra] a[href="https://portal.aethos.com/"]').count(), 2);
+    const sidebarLogout = loc('.tqm-nav a[href="/tiquo/policies"] + [data-tiquo-logout]');
+    assert(await sidebarLogout.isVisible());
+    assert.equal(await sidebarLogout.getAttribute('data-tiquo-logout-redirect'), '/tiquo/login');
+    await extra.getByLabel('Industry').selectOption('design');
+    await page.evaluate(() => window.rejectNext = true);
+    await extra.getByRole('button',{name:'Save additional information'}).click();
+    assert.match(await extra.innerText(), /Simulated network failure/);
+    assert.equal(await extra.getByLabel('Industry').inputValue(),'design');
+    await extra.getByRole('button',{name:'Save additional information'}).click();
+    assert.equal(await loc('[data-ap-status]').textContent(),'Additional information saved.');
+    assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('lastPatch'))),
+      {profileParameters:{industry:'design'}});
+    await page.evaluate(() => sessionStorage.removeItem('lastPatch'));
+    await page.reload();
+    await extra.waitFor();
+    assert.equal(await extra.getByLabel('Industry').inputValue(),'design');
+    await loc('.tqa summary').click();
+    await loc('.tqa-panel').getByRole('link',{name:'Member Events'}).click();
+    await page.waitForURL('**/tiquo/services');
+    await goto('/tiquo/profile');
+    await extra.waitFor();
+    await sidebarLogout.click();
+    await page.waitForURL(origin + '/tiquo/login');
+    await page.evaluate(() => window.setSession({customer:{id:'demo',firstName:'Demo'}}));
+    await page.waitForURL('**/tiquo/services');
+    await goto('/tiquo/profile');
+    await extra.waitFor();
     await loc('[data-tiquo-profile="firstName"]').fill('Updated');
     assert(await loc('[data-ap-cancel]').isVisible());
     await loc('.tqa summary').click();
@@ -249,7 +297,7 @@ function fixture() {
     assert.equal(await loc('#tq-first').inputValue(), '');
     assert(await loc('#tq-last').isVisible());
     await loc('[data-tq-completion] [data-tiquo-logout]').click();
-    await page.waitForURL('**/tiquo/login?returnTo=profile');
+    await page.waitForURL(origin + '/tiquo/login');
     await page.evaluate(() => window.setSession(null));
     await goto('/tiquo/login?native=1&returnTo=https://other.test');
     assert.equal(await loc('.tiquo-section [data-tiquo-logout]').getAttribute('data-tiquo-logout-redirect'),'/tiquo/login');

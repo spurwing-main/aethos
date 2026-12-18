@@ -18,7 +18,7 @@
       </header>
 
       <form class="ap-section ap-stack" method="post" data-tiquo-form="profile" data-ap-personal>
-        <h3>Personal details</h3>
+        <h3>Personal information</h3>
         <div class="ap-grid">
           <label><span class="ap-label">Title</span>
             <select data-tiquo-profile="title" autocomplete="honorific-prefix">
@@ -38,7 +38,7 @@
           <label><span class="ap-label">Last name</span>
             <input type="text" autocomplete="family-name" data-tiquo-profile="lastName">
           </label>
-          <label><span class="ap-label">Preferred name</span>
+          <label><span class="ap-label">Nickname</span>
             <input type="text" autocomplete="nickname" data-tiquo-profile="nickname">
           </label>
           <label data-ap-phone><span class="ap-label">Phone, including country code</span>
@@ -57,31 +57,6 @@
 
       <div data-ap-extra></div>
 
-      <form class="ap-section ap-stack" method="post" data-tiquo-form="profile" data-ap-preferences>
-        <h3>Communication preferences</h3>
-        <label class="ap-check"><input type="checkbox" data-tiquo-profile-parameter="system_marketing_opt_in">Send me marketing emails from Aethos</label>
-        <label class="ap-check"><input type="checkbox" data-tiquo-profile-parameter="system_sms_opt_in">Send me marketing text messages from Aethos</label>
-        <div class="ap-actions">
-          <button type="submit">Save preferences</button>
-          <p role="status" data-tiquo-message></p>
-        </div>
-      </form>
-
-      <div class="ap-section ap-stack">
-        <h3>Account information</h3>
-        <dl class="ap-grid">
-          <div><dt>Customer number</dt><dd data-tiquo-customer="customerNumber"></dd></div>
-          <div><dt>Customer ID</dt><dd data-tiquo-customer="id"></dd></div>
-          <div><dt>Customer status</dt><dd data-tiquo-customer="status"></dd></div>
-          <div><dt>Source</dt><dd data-tiquo-customer-parameter="system_source"></dd></div>
-          <div><dt>Primary email</dt><dd data-tiquo-customer="email"></dd></div>
-          <div><dt>Primary phone</dt><dd data-tiquo-customer="phone"></dd></div>
-          <div><dt>Profile created</dt><dd><time data-tiquo-customer="createdAt" data-tiquo-date-format="date" data-tiquo-locale="en-GB"></time></dd></div>
-          <div><dt>First active</dt><dd><time data-tiquo-customer="firstActiveAt" data-tiquo-date-format="date" data-tiquo-locale="en-GB"></time></dd></div>
-          <div><dt>Total orders</dt><dd data-tiquo-customer="totalOrders"></dd></div>
-          <div><dt>Total spent</dt><dd data-tiquo-customer="totalSpent"></dd></div>
-        </dl>
-      </div>
       <p class="ap-note" role="status" data-ap-status></p>
     </div>
   </div>

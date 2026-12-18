@@ -23,6 +23,10 @@
   display: block; text-align: left; padding: .9rem 0; border-bottom: 1px solid var(--divider);
   font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
 }
+.tqm .tqm-nav button[data-tiquo-logout] {
+  grid-column: 1 / -1; color: #faf8f3; width: 100%; text-decoration: underline;
+  text-underline-offset: .25em; border-bottom: 0;
+}
 .tqm-nav :is([aria-current],a:hover,button:hover) { font-weight: 700; box-shadow: 0 1px currentColor; }
 .tqm h1 { font: 400 clamp(2rem,4vw,3rem)/1.1 Georgia,serif; text-transform: uppercase; margin: 0 0 2rem; }
 .tqm [data-tq-body] > h2, .tqm-row h2, .tqm-card h3 { font: 400 1.5rem/1.25 Georgia,serif; margin: 0; }

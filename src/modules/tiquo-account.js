@@ -155,7 +155,7 @@ export function initTiquoAccount(scope = document) {
 		// The original native login block predates the /tiquo/ folder.
 		const section = form.closest('.tiquo-section');
 		for (const link of section?.querySelectorAll('[data-tiquo-logout]') || []) {
-			link.dataset.tiquoLogoutRedirect = entry;
+			link.dataset.tiquoLogoutRedirect = login;
 		}
 		const step = form.querySelector('[data-tiquo-passwordless="step-2"]');
 		if (step) {

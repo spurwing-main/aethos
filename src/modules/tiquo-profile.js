@@ -1,5 +1,27 @@
 import { withTiquo } from './tiquo-sdk.js';
 
+// getProfileFields returns all customer-editable fields, including non-portal
+// questions. Only render the agreed labels and use the returned IDs for writes.
+const portalQuestions = [
+	['Industry'], ['Pronouns'], ['Primary nationality'],
+	['What should we call you?'], ['LinkedIn URL', 'LinkedIn'],
+	['Instagram handle', 'Instagram'], ['Cities you visit']
+];
+const keyFor = label => String(label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function additionalFields(fields) {
+	const selected = [];
+	for (const [name, ...aliases] of portalQuestions) {
+		const keys = [name, ...aliases].map(keyFor);
+		const matches = fields.filter(field => keys.includes(keyFor(field.name)));
+		if (matches.length !== 1) continue;
+		const field = matches[0];
+		if (!field.id || field.type === 'compound') continue;
+		selected.push({ ...field, name });
+	}
+	return selected;
+}
+
 // Tiquo member profile — independent of the Webflow animation lifecycle.
 export function initTiquoProfile(scope = document) {
 	const root = scope.querySelector('[data-aethos-profile]');
@@ -24,6 +46,13 @@ export function initTiquoProfile(scope = document) {
 			if (text != null) el.textContent = text;
 			return el;
 		};
+		function portalLink(label) {
+			const link = node('a','ap-link',label);
+			link.href = 'https://portal.aethos.com/';
+			link.target = '_blank';
+			link.rel = 'noopener noreferrer';
+			return link;
+		}
 		const fail = message => { throw new Error(message); };
 		const radio = (name, text, checked) => {
 			const label = node('label','ap-check');
@@ -159,7 +188,10 @@ export function initTiquoProfile(scope = document) {
 			const add = node('button',null,'Add ' + singular);
 			add.type = 'button';
 			if (phone || address) box.actions.prepend(add);
-			else box.content.append(node('small',null,'Use a verified address. Adding another email requires separate verification through Tiquo.'));
+			else {
+				box.content.append(node('small',null,'To verify another email address, open Profile in the Aethos portal.'));
+				box.actions.prepend(portalLink('Add email in portal'));
+			}
 			const countries = phone ? sdk.phoneNumberField.getCountries().map(c => ({value:c.code,label:c.name+' '+c.dialCode})) : [];
 			let changed = false;
 			const update = () => {
@@ -191,7 +223,10 @@ export function initTiquoProfile(scope = document) {
 				} else if (phone) {
 					field('countryCode','Phone country','select',countries);
 					field('number','Phone number','tel',[],true);
-				} else field('address','Email','email',[],true);
+				} else {
+					field('address','Email','email',[],true);
+					inputs.address.readOnly = true;
+				}
 				const buttons = node('div','ap-actions');
 				buttons.append(primary.label);
 				const entry = {record,inputs,primary:primary.input};
@@ -242,15 +277,6 @@ export function initTiquoProfile(scope = document) {
 
 		function parameter(container,field,value) {
 			const type = field.type;
-			if (type === 'compound') {
-				const data = value ? (typeof value === 'string' ? JSON.parse(value) : value) : {};
-				const block = node('fieldset','ap-stack ap-wide');
-				block.append(node('legend',null,field.name));
-				container.append(block);
-				if (!field.subFields?.length) fail('The field definition is incomplete.');
-				const children = field.subFields.map(f=>[f.name,parameter(block,f,data[f.name])]);
-				return () => JSON.stringify({...data,...Object.fromEntries(children.map(([name,get])=>[name,get()]))});
-			}
 			if (type === 'multiselect' && typeof value === 'string') value = value ? JSON.parse(value) : [];
 			const selected = [].concat(value ?? []);
 			let options = (field.options || []).filter(o=>!o.archived || selected.includes(o.value));
@@ -301,7 +327,7 @@ export function initTiquoProfile(scope = document) {
 				return;
 			}
 			const emails = c.emails?.length ? c.emails : c.email ? [{address:c.email,isPrimary:true}] : [];
-			if (emails.length) collection('emails','Email addresses','email',emails);
+			collection('emails','Email addresses','email',emails);
 			const phones = c.phones?.length ? c.phones : c.phone ? [{number:c.phone,isPrimary:true}] : [];
 			collection('phones','Phone numbers','phone',phones);
 			if (portalSlug) {
@@ -309,17 +335,18 @@ export function initTiquoProfile(scope = document) {
 				const tax = section('Tax details','Save tax ID');
 				const id = control(tax.content,'Personal tax ID','text',c.taxId);
 				tax.form.readPatch = () => ({ portalSlug, taxId:id.value.trim() });
-			} else if (c.addresses?.length || c.taxId) {
+			} else {
 				const group = node('div','ap-section ap-stack');
-				group.append(node('h3',null,'Addresses and tax details'));
+				group.append(node('h3',null,'Tax ID'), node('p',null,c.taxId || 'No tax ID added.'));
+				group.append(node('h3',null,'Addresses'));
 				for (const a of c.addresses||[]) group.append(node('p',null,[a.label,a.company,a.addressLine1,a.addressLine2,a.city,a.state,a.postalCode,a.country].filter(Boolean).join(', ')));
-				if (c.taxId) group.append(node('p',null,'Tax ID · '+c.taxId));
+				if (!c.addresses?.length) group.append(node('p',null,'No addresses added.'));
+				group.append(portalLink('Manage addresses and tax ID in portal'));
 				outlet.append(group);
 			}
 			try {
 				const result = await sdk.getProfileFields();
-				// Home Club belongs to staff. Tiquo must also enforce this on the server.
-				const fields = result.fields?.filter(f => !/^home[ _-]*club$/i.test(f.name?.trim()));
+				const fields = additionalFields(result.fields || []);
 				if (version !== revision || !fields?.length) return;
 				const box = section('Additional information','Save additional information');
 				box.form.dataset.customFields = '';
@@ -327,15 +354,16 @@ export function initTiquoProfile(scope = document) {
 				box.content.append(grid);
 				const reads = fields.map(f=>{
 					const read = parameter(grid,f,f.value ?? f.defaultValue);
-					return {id:f.id,read,initial:JSON.stringify(read()),hasDefault:f.value==null && f.defaultValue!=null};
+					return {id:f.id,read,initial:JSON.stringify(read())};
 				});
 				box.form.readPatch = () => {
 					const changes = Object.create(null);
 					for (const field of reads) {
 						const value = field.read();
-						if (field.hasDefault || JSON.stringify(value)!==field.initial) changes[field.id]=value;
+						if (JSON.stringify(value)!==field.initial) changes[field.id]=value;
 					}
-					return Object.keys(changes).length ? {profileParameters:changes} : null;
+					if (!Object.keys(changes).length) return null;
+					return portalSlug ? {portalSlug, profileParameters:changes} : {profileParameters:changes};
 				};
 			} catch {
 				if (version === revision) {

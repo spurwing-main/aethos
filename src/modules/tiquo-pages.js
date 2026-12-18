@@ -25,6 +25,7 @@ function sidebar(page) {
 	const logout = element('button', 'Sign out');
 	logout.type = 'button';
 	logout.dataset.tiquoLogout = '';
+	logout.dataset.tiquoLogoutLoading = 'Signing out…';
 	logout.dataset.tiquoLogoutRedirect = '/tiquo/login';
 	nav.append(logout);
 	nav.hidden = true;

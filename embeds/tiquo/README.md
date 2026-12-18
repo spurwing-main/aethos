@@ -7,7 +7,7 @@ Use one Webflow Code Embed per file. Paste the file contents directly, outside a
 1. Load the matching build first. For local development run `npm run dev` in the public repository and open a demo page with `?env=local`. Choose **Local** in the loader panel to retain the override for the tab. Confirm **Local connected** after following a link. The existing marked stylesheet link lets the local bundle preview local CSS. The public CDN pin only picks up these changes after a release.
 2. Paste [navigation.html](navigation.html) once, before the main content on each of the ten pages below. Keep it outside the shared header and any wrapper with clipped overflow. The embed hides only the old navigation bars on that page. Remove the embed to restore them.
 3. On /tiquo/login replace the entire old login section, including any native Form Block, with [login.html](login.html). Duplicate the page as /tiquo/register and replace only the login body embed with [register.html](register.html). Set the new page title to “Create a guest account”. Each file already includes the OTP and profile completion steps.
-4. Keep the shared demo navigation, SDK, consent bridge and marked stylesheet. Existing profile, account and event embeds need no changes for this update. Do not add a second authentication form, separate completion page or profile controller.
+4. For the profile and menu update, replace the shared [navigation.html](navigation.html) embed once if it is a component, or on each demo page if separate. Replace only the body embed on /tiquo/profile with [profile.html](profile.html). Keep the SDK, consent bridge and marked stylesheet. The main Webflow navigation is managed separately. Its demo Member Login target is /tiquo/login.
 
 | Page | Body embed | Purpose |
 | --- | --- | --- |
@@ -16,13 +16,13 @@ Use one Webflow Code Embed per file. Paste the file contents directly, outside a
 | /tiquo/services | [Members events](services.html) | Signed-in welcome, up to three upcoming bookings and events across nine destinations. Open event details to book |
 | /tiquo/experiences | [Ericeira experiences](experiences.html) | One destination with category, vibe and date filters |
 | /tiquo/event | [Event](event.html) | Open via a listing to supply the flow and event category |
-| /tiquo/profile | [Profile](profile.html) | Signed-in customer details, contact lists, preferences and custom fields |
+| /tiquo/profile | [Profile](profile.html) | Personal details, verified emails, phones, portal links and selected additional information |
 | /tiquo/membership | [Membership](membership.html) | Active plans and dates, with a link to /club for non-members |
 | /tiquo/bookings | [Orders and bookings](bookings.html) | Upcoming and past bookings including imported stays, plus order history |
 | /tiquo/payment | [Payment](payment.html) | Tiquo’s hosted payment manager using its configured theme |
 | /tiquo/policies | [Policies](policies.html) | Policy text loaded from Tiquo |
 
-The logo and general login lead to Members events. Signing in from an event returns to that event, retaining the listing filters. Signing in from an account page returns there. The account dropdown uses the customer name or “My account”. Log out returns to /tiquo/login. The login section supports the [Tiquo passwordless form and logout attributes](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-authentication).
+The logo and general login lead to Members events. Signing in from an event returns to that event, retaining the listing filters. Signing in from an account page returns there. The account dropdown uses the customer name or “My account”. The dropdown’s Member Events link returns to /tiquo/services. Sign out under Policies and in the dropdown returns to /tiquo/login. Revisit the /club destination before launch. The login section supports the [Tiquo passwordless form and logout attributes](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-authentication).
 
 Both entry pages use [Tiquo’s email verification flow](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-authentication). When the signed-in session has no customer or no non-blank first name, the page asks for a first name and optionally a missing last name. Save and continue calls the SDK’s updateProfile method. It [creates a missing profile](https://docs.tiquo.co/en/docs/api-reference/customer-api/profile-update) or fills missing names. Existing last names are preserved. A customer with a first name proceeds immediately, including on Register. Switching entry pages carries the allowed return destination and event filters. An existing authenticated session can skip the email step.
 
@@ -34,7 +34,15 @@ Members Events shows all destinations by default. Filters use actual catalogue v
 
 Bookings use the dates supplied by Tiquo. A venue-managed response displays contact guidance. Confirm stay names, dates and the correct contact link using an imported Mews booking. Keep the demo read-only during review. Do not submit bookings or change payment methods.
 
-**Profile saves can update real customer data.** Use an approved test account. Keep the empty data-portal-slug attribute until address and tax editing have been approved for a specific portal. Existing address and tax data stay read-only without it.
+## Profile editing
+
+**Profile saves update real customer data.** Use an approved test account. Save or discard one section at a time. Discard reloads the page. The [Hosted Package](https://docs.tiquo.co/en/docs/api-reference/hosted-package/customer-data) handles personal information and photo saves. Other sections use updateProfile. Success and errors appear inline. There is no confirmation modal or warning on navigation.
+
+Additional information shows Industry, Pronouns, Primary nationality, What should we call you?, LinkedIn URL, Instagram handle and Cities you visit where Tiquo supplies matching customer-editable fields. The SDK returns the full editable list. Only matching fields are rendered and only changes are sent by ID. Nickname is a separate built-in field. Dropdown choices come from Tiquo. Marketing preferences and account diagnostics are omitted.
+
+Adding a [verified email](https://docs.tiquo.co/en/docs/api-reference/customer-api/profile-update) opens the Aethos portal. Select Profile there. A separate portal sign-in may be needed. The demo can change which verified contact is primary. Avoid assuming this changes the sign-in identity. Phone numbers can be added and saved in the demo.
+
+Leave data-portal-slug empty until Tiquo confirms the Member Portal slug. The public portal enables addresses and Tax ID, but the website needs the slug to edit them. Until then use the portal link. With a confirmed slug the demo enables both editors and passes the slug on custom field saves. Address saves replace the list, so verify all saved IDs and test with disposable records.
 
 ## Other tests and recovery
 
