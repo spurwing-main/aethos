@@ -1,28 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { chromium } = require('/Users/sampilgrim/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-
-const executablePath = process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
-const source = fs.readFileSync(path.join(__dirname, '../aethos.js'), 'utf8');
-// Exercise the production HC implementation and its actual startup guard.
-// The remaining site functions depend on unrelated Webflow/animation markup.
-const coreStart = source.indexOf('\taethos.functions.hc = function () {');
-const coreEnd = source.indexOf('\n\taethos.functions.scrollbarWidth = function', coreStart);
-const startupStart = source.indexOf('\tif (!aethos.settings.dev.all) {', coreEnd);
-const startupEnd = source.indexOf('\n\taethos.anim.smoothScroll();', startupStart);
-assert(coreStart >= 0 && coreEnd > coreStart && startupStart > coreEnd && startupEnd > startupStart);
-const hcCode = source.slice(coreStart, coreEnd) + '\n(function () {\n' + source.slice(startupStart, startupEnd) + '\n})();';
-const transitionStart = source.indexOf('\taethos.anim.pageTransition = function');
-const transitionEnd = source.indexOf('\n\t/* site loader */', transitionStart);
-const transitionCode = source.slice(transitionStart, transitionEnd);
-const externalStart = source.indexOf('\t(function openExternalLinksInNewTab() {');
-const externalEnd = source.indexOf('\n\t})();', externalStart) + '\n\t})();'.length;
-assert(externalStart >= 0 && externalEnd > externalStart);
-const externalCode = source.slice(externalStart, externalEnd);
-const relativeStart = source.indexOf('\t(function updateRelativeLinks() {');
-assert(relativeStart >= 0 && relativeStart < externalStart);
-const relativeCode = source.slice(relativeStart, externalStart);
+const { chromium } = require('playwright');
+const { installLegacy } = require('./legacy.cjs');
+const executablePath = process.env.AETHOS_CHROMIUM;
 const genericQuery = '?p=base&c=search&fo=true';
 const rateQuery = '?p=base&c=search&fo=true&pr=76481';
 let browser;
@@ -76,12 +55,11 @@ async function setup(query = '', { mobile = false, ready = false, transition = f
       document.body.appendChild(anchor);
     }
   }, links);
-  // Execute the real first-main setup before any existing link helpers.
-  // A first-main rewrite must work before HC startup or user interaction.
-  const earlyEnd = source.indexOf('\n\taethos.settings.dev =');
-  await page.addScriptTag({ content: source.slice(source.indexOf('function main() {') + 'function main() {'.length, earlyEnd) || '/* No early setup yet. */' });
-  await page.addScriptTag({ content: relativeCode + '\n' + externalCode + '\n' + hcCode });
-  if (transition) await page.addScriptTag({ content: transitionCode + '\naethos.anim.pageTransition();' });
+  await installLegacy(page, { prepare: true });
+  await page.evaluate(transition => {
+    legacy.startHotelChamp(aethos);
+    if (transition) aethos.anim.pageTransition();
+  }, transition);
   return { page, releaseProvider, close: () => { releaseProvider(); return context.close(); } };
 }
 

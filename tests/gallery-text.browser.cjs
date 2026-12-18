@@ -1,13 +1,10 @@
-const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require('/Users/sampilgrim/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const executablePath = process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
-const source = fs.readFileSync(path.join(__dirname, '../aethos.js'), 'utf8');
-const start = source.indexOf('\taethos.anim.carousel = function');
-const end = source.indexOf('\taethos.anim.loadSliders = function', start);
-const carouselCode = source.slice(start, end);
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { installLegacy } = require('./legacy.cjs');
+const executablePath = process.env.AETHOS_CHROMIUM;
 const results = [];
 let browser;
 const test = async (name, fn) => { try { await fn(); results.push({ name, pass: true }); console.log('PASS', name); } catch (error) { results.push({ name, pass: false, error: error.message }); console.error('FAIL', name, error.message); } };
@@ -15,9 +12,11 @@ async function setup({ reducedMotion = 'no-preference', width = 1440, library = 
   const page = await browser.newPage({ viewport: { width, height: 1200 }, reducedMotion, isMobile: touch, hasTouch: touch });
   await page.goto(pathToFileURL(path.join(__dirname, 'fixtures/gallery-text.html')).href);
   await page.addStyleTag({ content: fs.readFileSync(path.join(__dirname, '../css/globalstyles/4_components.css'), 'utf8') });
-  if (library) await page.addScriptTag({ url: 'https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js' });
-  if (library) await page.addScriptTag({ content: source.match(/Splide\.defaults = \{[\s\S]*?\n\t\t\};/)[0] });
-  await page.addScriptTag({ content: carouselCode });
+  await installLegacy(page);
+  if (library) {
+    await page.addScriptTag({ path: path.join(path.dirname(require.resolve('@splidejs/splide')), 'splide.min.js') });
+    await page.evaluate(() => legacy.setSplideDefaults());
+  }
   return page;
 }
 async function initialise(page) {
@@ -166,8 +165,6 @@ async function go(page, id, direction) {
     const d = await page.evaluate(() => ({ type: createdSplides[0].options.type, perPage: createdSplides[0].options.perPage, autoplay: createdSplides[0].options.autoplay, pagination: createdSplides[0].options.pagination, arrows: createdSplides[0].options.arrows, drag: createdSplides[0].options.drag, dots: document.querySelectorAll('.room-card_pagination-dot').length }));
     assert.deepEqual(d, { type: 'loop', perPage: 1, autoplay: false, pagination: false, arrows: true, drag: true, dots: 2 }); await page.close();
   });
-  fs.mkdirSync(path.join(__dirname, '../../local/outputs/gallery-text-js'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, '../../local/outputs/gallery-text-js/test-results.json'), JSON.stringify(results, null, 2));
   await browser.close();
   console.log(`${results.filter(r => r.pass).length}/${results.length} passed`);
   if (results.some(r => !r.pass)) process.exitCode = 1;

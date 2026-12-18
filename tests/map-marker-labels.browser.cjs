@@ -1,24 +1,11 @@
 // Regression: location markers must expose individual names, including after re-add.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { chromium } = require('/Users/sampilgrim/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-const evidence = path.resolve(__dirname, '../../local/outputs/map-marker-labels');
-fs.mkdirSync(evidence, { recursive: true });
-const source = fs.readFileSync(path.join(__dirname, '../aethos.js'), 'utf8');
-const start = source.indexOf('\taethos.map.init = async function');
-const end = source.indexOf('\n\t/* update copyright */', start);
-assert.ok(start >= 0 && end > start);
-const executablePath = process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const { chromium } = require('playwright');
+const { installLegacy } = require('./legacy.cjs');
+const executablePath = process.env.AETHOS_CHROMIUM;
 (async () => {
-  const leaflet = path.join(evidence, 'leaflet-1.9.4.js');
-  if (!fs.existsSync(leaflet)) {
-    const response = await fetch('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
-    assert.ok(response.ok, `Leaflet download failed: ${response.status}`);
-    fs.writeFileSync(leaflet, await response.text());
-  }
+  const leaflet = require.resolve('leaflet');
   const browser = await chromium.launch({ headless: true, executablePath });
-  const results = [];
   try {
     for (const theme of ['club', 'default']) {
       const page = await browser.newPage();
@@ -30,7 +17,7 @@ const executablePath = process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library
         window.gsap = { set() {} };
         window.fetch = async () => ({ json: async () => ({ data: [{ location: { latitude: 51.5, longitude: -.12, location_name: 'Partner Club & Spa', city_country: 'London, UK' } }] }) });
       }, theme);
-      await page.addScriptTag({ content: source.slice(start, end) });
+      await installLegacy(page);
       await page.evaluate(() => aethos.map.init());
       const hotel = page.getByLabel('Show details for Aethos Ericeira', { exact: true });
       await assert.equal(await hotel.count(), 1, `${theme}: hotel marker lacks its location name`);
@@ -60,12 +47,10 @@ const executablePath = process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library
       const snapshot = await page.locator('.map').ariaSnapshot();
       assert.match(snapshot, /button "Show details for Aethos Ericeira"/);
       if (theme === 'club') assert.match(snapshot, /button "Show details for Partner Club & Spa"/);
-      results.push({ theme, pass: true, accessibility: snapshot });
       console.log('PASS', theme, 'location labels, marker re-add and popup behaviour');
       await page.close();
     }
   } finally {
     await browser.close();
-    fs.writeFileSync(path.join(evidence, 'browser-results.json'), JSON.stringify(results, null, 2));
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,19 +1,13 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { chromium } = require('/Users/sampilgrim/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
-
-const source = fs.readFileSync(path.join(__dirname, '../aethos.js'), 'utf8');
-const start = source.indexOf('\taethos.functions.updateDestinationCardFacilityLinks = function');
-const end = source.indexOf('\taethos.functions.handleCMSFilter = function', start);
-assert.ok(start >= 0 && end > start, 'Destination facility-link handler must be available');
-const handler = source.slice(start, end);
+const { chromium } = require('playwright');
+const { installLegacy } = require('./legacy.cjs');
+const executablePath = process.env.AETHOS_CHROMIUM;
 const results = [];
 
 (async () => {
   const browser = await chromium.launch({
     headless: true,
-    executablePath: process.env.AETHOS_CHROMIUM || '/Users/sampilgrim/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+    executablePath,
   });
   try {
     const page = await browser.newPage();
@@ -31,7 +25,7 @@ const results = [];
           </div></div></div>
         </div>
       </div></section>`);
-      await page.addScriptTag({ content: 'window.aethos = { functions: {} };\n' + handler });
+      await installLegacy(page);
     };
     const apply = values => page.evaluate(values => {
       const card = document.getElementById('monterosa');

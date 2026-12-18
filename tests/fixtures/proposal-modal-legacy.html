@@ -11,6 +11,9 @@ if(mode==='header-controls'||mode==='dropdown-open'){const h=document.createElem
 if(mode==='busy')document.body.classList.add('nav-open');
 if(mode==='promotion-closing'){aethos.helpers.promoClosePromise=new Promise(resolve=>setTimeout(()=>{aethos.helpers.promoClosePromise=null;resolve();},10));}
 if(mode==='promotion'){document.documentElement.classList.add('promopop-open');aethos.helpers.closePromoForProposal=()=>new Promise(resolve=>setTimeout(()=>{document.documentElement.classList.remove('promopop-open');resolve();},10));}
-fetch('../../aethos.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{const code=t.split('/* PROPOSAL MODAL START */')[1]?.split('/* PROPOSAL MODAL END */')[0];if(code)(0,eval)(code);if(mode==='namespace-reset'){aethos.functions.proposalModal();window.aethos={functions:{},helpers:{}};
+import('../../src/modules/legacy-site.js').then(({ registerLegacySite }) => {
+  const register = () => registerLegacySite(Object.assign(aethos, { anim: {}, map: {}, nav: {}, settings: {} }));
+  register();
+  if(mode==='namespace-reset'){aethos.functions.proposalModal();window.aethos={functions:{},helpers:{}};
 const picker=document.createElement('div');picker.id='ui-datepicker-div';picker.style='display:none;width:220px;height:180px;background:white';picker.innerHTML='<button>Pick date</button>';document.body.append(picker);
-window.TS={jQuery:()=>({datepicker:(method)=>{if(method==='widget')return [picker];if(method==='show')picker.style.display='block';if(method==='hide')picker.style.display='none';}})};TS.jQuery.fn={datepicker:true};(0,eval)(code);aethos.functions.proposalModal();}window.fixtureReady=true;});</script></body></html>
+window.TS={jQuery:()=>({datepicker:(method)=>{if(method==='widget')return [picker];if(method==='show')picker.style.display='block';if(method==='hide')picker.style.display='none';}})};TS.jQuery.fn={datepicker:true};register();aethos.functions.proposalModal();}window.fixtureReady=true;});</script></body></html>
