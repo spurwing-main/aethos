@@ -14,6 +14,7 @@ const bundle = buildSync({
 }).outputFiles[0].text;
 const id = '00000000-1111-2222-3333-444444444444';
 const demo = '/?mbm-demo=1';
+const clone = 'https://aethoshotels-tiquo.webflow.io';
 const restaurant = 'ericeira-onda-restaurant';
 const list = (kind, rows) => `<div class="w-dyn-list" data-mbm-list="${kind}"><div class="w-dyn-items">
   ${rows.map((row) => `<div class="w-dyn-item">${row}</div>`).join('')}</div></div>`;
@@ -23,6 +24,7 @@ const dates = (...names) => `<div data-mbm-dates>
 const panel = '<p data-mbm-status></p><div data-mbm-message></div><button type="submit">Search</button>';
 const markup = `<!doctype html><div class="page-wrap">
   <div class="button reservenow"><a id="book" href="#" data-mbm-trigger="general"><span>Book</span></a></div>
+  <a id="member-book" href="#reservenow" data-mbm-trigger="general">Book now</a>
   <a id="offer" href="#reservenow?pr=123" data-mbm-trigger="general">Offer</a>
   <a id="direct" href="#reservenow">Direct</a>
   <div hidden inert data-mbm-shared>
@@ -62,7 +64,7 @@ async function run() {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === 'https://mbm.test') return route.fulfill({ contentType: 'text/html', body: markup });
+      if (['https://mbm.test', clone].includes(url.origin)) return route.fulfill({ contentType: 'text/html', body: markup });
       if (url.origin === 'https://www.sevenrooms.com') {
         frames.push(url.href);
         return route.fulfill({
@@ -75,13 +77,17 @@ async function run() {
     const drawer = page.locator('[data-mbm-dialog]');
     const service = page.locator('[data-mbm-shared-service] dialog');
     const searches = () => page.evaluate(() => window.searches);
-    async function load(route, remove) {
-      await page.goto('https://mbm.test' + route);
+    async function load(route, remove, { origin = 'https://mbm.test', defaultOn } = {}) {
+      await page.goto(origin + route);
       await page.addScriptTag({ content: bundle });
       await page.evaluate(
-        ({ remove, restaurant }) => {
+        ({ remove, restaurant, defaultOn }) => {
+          if (defaultOn !== undefined) window.aethosMbmDefault = defaultOn;
           if (remove) document.querySelector(remove).remove();
           const wrap = document.querySelector('.page-wrap');
+          if (location.pathname.startsWith('/destinations/')) {
+            wrap.setAttribute('aethos-destination-slug', location.pathname.split('/').pop());
+          }
           if (location.pathname.startsWith('/dining/')) {
             wrap.setAttribute('aethos-destination-slug', 'ericeira');
             wrap.setAttribute('aethos-dining-slug', restaurant);
@@ -128,7 +134,7 @@ async function run() {
             if (['siteSetup', 'masterBookingModal', 'hotelChamp'].includes(mod.name)) mod.init(document);
           }
         },
-        { remove, restaurant },
+        { remove, restaurant, defaultOn },
       );
     }
     async function pick(name) {
@@ -154,6 +160,32 @@ async function run() {
       assert.equal(await drawer.isVisible(), false);
     }
     console.log('PASS MBM opt-in, coverage and incomplete markup fallbacks');
+    for (const route of ['/', '/tiquo/services', '/tiquo/login?env=local', '/tiquo/profile', '/destinations/ericeira', '/dining/' + restaurant]) {
+      await load(route, null, { origin: clone });
+      await page.click(route.startsWith('/tiquo/') ? '#member-book' : '#book');
+      assert.equal(await drawer.isVisible(), true, route);
+      assert.deepEqual(await searches(), []);
+      if (route.startsWith('/destinations/')) assert.equal(await drawer.locator('[name=hotel]').inputValue(), 'ericeira');
+      if (route.startsWith('/dining/')) assert.equal(await drawer.locator('[name=restaurant]:visible').inputValue(), restaurant);
+      await page.keyboard.press('Escape');
+      await page.click('#offer');
+      assert.deepEqual(await searches(), [{ promotionalRateId: '123' }]);
+    }
+    for (const [query, defaultOn, remove] of [
+      ['?mbm-demo=0', true], ['?mbm-demo=true', true], ['?mbm-demo=1&mbm-demo=1', true],
+      ['', false], ['', true, '[data-mbm-shared]'],
+    ]) {
+      await load('/tiquo/services' + query, remove, { origin: clone, defaultOn });
+      await page.click('#member-book');
+      assert.deepEqual(await searches(), [null]);
+    }
+    await load('/tiquo/services?mbm-demo=1', null, { origin: clone, defaultOn: false });
+    await page.click('#member-book');
+    assert.equal(await drawer.isVisible(), true);
+    await load('/', null, { defaultOn: true });
+    await page.click('#book');
+    assert.deepEqual(await searches(), [null]);
+    console.log('PASS clone-only MBM default, Tiquo navigation, page context, offers and overrides');
     await load(demo + '&env=local');
     await page.click('#offer');
     await page.click('#direct');
