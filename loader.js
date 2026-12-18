@@ -116,6 +116,12 @@
     ? selectedEnvironment : DEFAULTS.environment;
   const hasOverride = Boolean(requestedEnvironment || allowedBase || storedEnvironment);
 
+  // Tiquo login redirects and account links deliberately use clean URLs.
+  // Remember an explicit choice just like the panel, never a fallback or a custom URL.
+  if (devMode && params.getAll("env").length === 1 && requestedEnvironment === environment) {
+    store.set(environment);
+  }
+
   project.boot = {
     namespace,
     owner,

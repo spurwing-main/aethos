@@ -20,7 +20,9 @@ In the full developer workspace, sibling `../private/` holds team documentation,
 
 Use Node 22.13+ on the 22.x line or Node 24+. Run `npm ci`, then `npx playwright install chromium` if needed. Set `AETHOS_CHROMIUM` to use an existing executable. Run `npm run verify` for unit tests, the build and local browser fixtures. Browser tests print results to stdout. Real provider behaviour requires separate staging verification.
 
-Run `npm run dev` for `/bundle.js` and `/styles.css` on 127.0.0.1 port 5508. Each request rebuilds its asset. Run `npm run build` for both release files or `npm run build:css` for just the stylesheet. The static Live Server port remains separate. On the Tiquo staging site after the switch, `?env=local` requests this development server. `?env=live` selects the loader commit. The panel stores its choice for the tab. Reset overrides before checking the default.
+Run `npm run dev` for `/bundle.js` and `/styles.css` on 127.0.0.1 port 5508. Each request rebuilds its asset. Run `npm run build` for both release files or `npm run build:css` for just the stylesheet. The static Live Server port remains separate.
+
+On the Tiquo clone, `?env=local` selects the development server and `?env=live` selects the pinned build. The loader remembers either choice in the current tab across page changes and login redirects. The panel's **Reset overrides** clears the choice. While the clone still uses the previous loader, select **Live** in the panel to switch back for the rest of the tab. Feature flags such as `?mbm-demo=1` apply only to the URL that includes them.
 
 The synchronous head loader runs only on aethoshotels-tiquo.webflow.io and loopback. The Webflow head must give the classic `aethos` binding and `window.aethos` the same object. Keep the SDK, consent bridge, Hotelchamp configuration, existing vendors and footer helpers. Remove the old script injector and global main call together. Do not load a separate profile or listings controller.
 

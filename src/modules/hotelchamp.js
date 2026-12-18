@@ -259,7 +259,7 @@ export function registerHotelChamp(aethos, hotelChampEntryUrl) {
 			{ passive: true, capture: true },
 		);
 
-		// Click = ensure loaded, then open HC
+		// Only opted-in general bookings can open the demo instead of HotelChamp.
 		document.addEventListener(
 			"click",
 			async (e) => {
@@ -283,6 +283,7 @@ export function registerHotelChamp(aethos, hotelChampEntryUrl) {
 
 				e.preventDefault();
 				markerArrivalVersion++;
+				if (aethos.helpers.openMasterBookingModal?.(e.target, trigger)) return;
 				await openBooking(trigger.booking);
 			},
 			{ capture: true },

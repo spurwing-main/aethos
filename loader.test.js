@@ -206,6 +206,45 @@ describe("loader", () => {
     expect(window.aethos.boot.environment).toBe("live");
     expect(document.querySelector("[data-loader-panel]")).not.toBeNull();
   });
+
+  it.each([["local", "live"], ["live", "local"]])(
+    "remembers ?env=%s on the next Tiquo page, replacing %s",
+    async (choice, previous) => {
+      sessionStorage.setItem("aethos_environment", previous);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, headers: { get: () => "tiquo" } }));
+      history.replaceState({}, "", "/tiquo/login?returnTo=profile&env=" + choice);
+      await runLoader();
+      expect(sessionStorage.getItem("aethos_environment")).toBe(choice);
+      const source = document.head.querySelector('script[type="module"]').src;
+
+      delete window.aethos;
+      document.head.innerHTML = "";
+      document.querySelector("[data-loader-panel]").remove();
+      history.replaceState({}, "", "/tiquo/profile");
+      await runLoader();
+      expect(window.aethos.boot.environment).toBe(choice);
+      expect(document.head.querySelector('script[type="module"]').src).toBe(source);
+      expect(location.search).toBe("");
+    }
+  );
+
+  it.each(["?env=auto", "?env=local&dev=off", "?env=local&env=live", "?mbm-demo=1", ""])(
+    "does not save a tab preference for %s", async (query) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, headers: { get: () => "tiquo" } }));
+      history.replaceState({}, "", "/tiquo/services" + query);
+      await runLoader();
+      expect(sessionStorage.getItem("aethos_environment")).toBeNull();
+    }
+  );
+
+  it("still honours an explicit environment when session storage is blocked", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, headers: { get: () => "tiquo" } }));
+    history.replaceState({}, "", "/tiquo/services?env=local");
+    await runLoader();
+    expect(document.head.querySelector('script[type="module"]').src).toBe(window.aethos.boot.localUrl);
+  });
 });
 
 

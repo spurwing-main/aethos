@@ -17,6 +17,7 @@ import { initTiquoAccount } from './tiquo-account.js';
 import { initTiquoProfile } from './tiquo-profile.js';
 import { initTiquoListings } from './tiquo-listings.js';
 import { initTiquoEvent } from './tiquo-event.js';
+import { initMasterBookingModal } from './master-booking-modal.js';
 import { startHotelChamp } from './hotelchamp.js';
 import { initNavigation } from './navigation.js';
 import { initDestinationNav } from './destination-navigation.js';
@@ -116,6 +117,7 @@ export const modules = [
 	{ name: 'tiquoEvent', init: initTiquoEvent },
 	required('siteSetup', initSiteSetup),
 	// Bind booking before GSAP and the intro can run or fail.
+	site('masterBookingModal', initMasterBookingModal),
 	site('hotelChamp', () => startHotelChamp(window.aethos)),
 	required('gsap', initGsap),
 	required('smoothScroll', initSmoothScroll),
