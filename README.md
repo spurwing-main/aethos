@@ -22,7 +22,17 @@ Use Node 22.13+ on the 22.x line or Node 24+. Run `npm ci`, then `npx playwright
 
 Run `npm run dev` for `/bundle.js` and `/styles.css` on 127.0.0.1 port 5508. Each request rebuilds its asset. Run `npm run build` for both release files or `npm run build:css` for just the stylesheet. The static Live Server port remains separate.
 
-On the Tiquo clone, `?env=local` selects the development server and `?env=live` selects the pinned build. The loader remembers either choice in the current tab across page changes and login redirects. The panel's **Reset overrides** clears the choice. While the clone still uses the previous loader, select **Live** in the panel to switch back for the rest of the tab. Feature flags such as `?mbm-demo=1` apply only to the URL that includes them.
+On the Tiquo clone, `?env=local` selects the development server and `?env=live` selects the pinned build. The loader remembers either choice in the current tab across page changes and login redirects. The panel's **Reset overrides** clears the choice.
+
+The Master Booking Modal temporarily defaults on for general Book now links on the Tiquo clone where the shared markup and catalogue are valid. Use `?mbm-demo=0` for direct HotelChamp or `?mbm-demo=1` for MBM on one page. Explicit offers bypass MBM.
+
+In the clone's existing SevenRooms consent script, use these lines in place of the two-line `optIn` check, before the consent listener. Change `true` to `false` to restore opt-in across the clone. Keep the consent checks and the rest of the script unchanged.
+
+```js
+window.aethosMbmDefault = true;
+const optIn = new URLSearchParams(location.search).getAll('mbm-demo');
+if (optIn.length ? optIn.length !== 1 || optIn[0] !== '1' : !window.aethosMbmDefault) return;
+```
 
 The synchronous head loader runs only on aethoshotels-tiquo.webflow.io and loopback. The Webflow head must give the classic `aethos` binding and `window.aethos` the same object. Keep the SDK, consent bridge, Hotelchamp configuration, existing vendors and footer helpers. Remove the old script injector and global main call together. Do not load a separate profile or listings controller.
 

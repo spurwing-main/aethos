@@ -4,7 +4,7 @@ import { hotelchampOverlay } from './mbm/hotelchamp.js';
 import { mountBookingService } from './mbm/service.js';
 import { validateSevenRoomsUrl } from './mbm/sevenrooms.js';
 
-// Keep the demo limited to the templates and pages prepared for review.
+// Preserve the original opt-in preview outside the Tiquo clone.
 const coverage = new Map([
 	['/', 'brand'],
 	['/destinations/ericeira', 'destination'],
@@ -15,9 +15,17 @@ const coverage = new Map([
 ]);
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function isDemoRequest(url) {
+function isDemoRequest(url, isClone) {
 	const values = url.searchParams.getAll('mbm-demo');
-	return values.length === 1 && values[0] === '1';
+	if (values.length) return values.length === 1 && values[0] === '1';
+	// Temporary clone default. Set false in the clone head to return to opt-in.
+	return isClone && window.aethosMbmDefault !== false;
+}
+
+function clonePageKind({ destination, room, dining }) {
+	if (dining != null) return 'dining';
+	if (room != null) return 'room';
+	return destination ? 'destination' : 'brand';
 }
 
 function isGeneralBooking({ href, booking }) {
@@ -71,9 +79,9 @@ function validMount({ drawer, provider, calendar }) {
 export function initMasterBookingModal(doc = document) {
 	const site = window.aethos;
 	const url = new URL(window.location.href);
-	if (!isDemoRequest(url) || site.helpers.openMasterBookingModal) return;
-	const kind = coverage.get(url.pathname);
-	if (!kind) return;
+	const isClone = url.hostname === 'aethoshotels-tiquo.webflow.io';
+	if (!isDemoRequest(url, isClone) || site.helpers.openMasterBookingModal) return;
+	if (!isClone && !coverage.has(url.pathname)) return;
 
 	const wrapper = single(doc, '.page-wrap');
 	const shared = single(doc, '[data-mbm-shared]');
@@ -86,15 +94,13 @@ export function initMasterBookingModal(doc = document) {
 
 	const data = readNativeCatalogue(shared);
 	if (!data?.catalogue.destinations.some((row) => row.stay) || !data.catalogue.restaurants.length) return;
-	const context = pageContext(
-		kind,
-		{
-			destination: wrapper.getAttribute('aethos-destination-slug'),
-			room: wrapper.getAttribute('aethos-room-slug'),
-			dining: wrapper.getAttribute('aethos-dining-slug'),
-		},
-		data.destinationKeys,
-	);
+	const attributes = {
+		destination: wrapper.getAttribute('aethos-destination-slug'),
+		room: wrapper.getAttribute('aethos-room-slug'),
+		dining: wrapper.getAttribute('aethos-dining-slug'),
+	};
+	const kind = coverage.get(url.pathname) ?? clonePageKind(attributes);
+	const context = pageContext(kind, attributes, data.destinationKeys);
 	if (!context) return;
 
 	let opener;
