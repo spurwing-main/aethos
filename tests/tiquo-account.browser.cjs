@@ -324,7 +324,13 @@ function fixture() {
     assert(await loc('[data-filter=interest]').isHidden());
     assert.equal(await loc('.tql-card-actions button').count(), 0);
     await asCustomer('empty');
-    assert(await loc('[data-tq-preview]').isHidden());
+    const preview = loc('[data-tq-preview]');
+    assert(await preview.getByRole('heading', {name:'Your upcoming bookings'}).isVisible());
+    assert(await preview.getByRole('link', {name:'View all bookings'}).isVisible());
+    assert.equal(await panel('upcoming').innerText(), 'No upcoming bookings.');
+    await asCustomer(null);
+    assert(await preview.isHidden());
+    await asCustomer('empty');
     await goto('/tiquo/membership');
     assert.match(await panel('membership').innerText(), /no active membership/);
     for (const width of [320,390,768,820,1280,320]) {

@@ -124,7 +124,6 @@ async function fetchPanel(sdk, key, options) {
 function showPanel(panel, sdk) {
 	const key = panel.dataset.tqPanel;
 	const preview = panel.closest('[data-tq-preview]');
-	if (preview) preview.hidden = false;
 	// Each session owns its own nodes. Discard late results after sign-out or a switch.
 	const rows = element('div', '', 'tqm-list');
 	const state = element('div', '', 'tqm-feedback');
@@ -153,7 +152,6 @@ function showPanel(panel, sdk) {
 			rows.append(...result.rows);
 			state.replaceChildren();
 			if (!rows.childElementCount) {
-				if (preview) preview.hidden = true;
 				state.textContent = result.empty;
 				if (key === 'membership') state.append(' ', link('Explore memberships', '/club'));
 			}
