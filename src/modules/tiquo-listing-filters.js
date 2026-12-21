@@ -5,6 +5,22 @@ import { listingDates } from './tiquo-listing-dates.js';
 const split = value => (value || '').split('|').map(s => s.trim()).filter(Boolean);
 const normal = value => value.trim().toLowerCase().replace(/\s*&\s*/g, ' and ').replace(/\s+/g, ' ');
 
+// Illustrative labels for the clone only. Match the event, never a ticket name.
+function demoLabels(name) {
+	const interests = [
+		['Culture', /literary|zine|tarot|garden|art of|gallery|museum/i],
+		['Food and Drink', /dinner|lunch|supper|coffee|brunch|tasting/i],
+		['Music', /\bdjs?\b|music|choir|afrobeats|rhythms|concert/i],
+		['Social', /mixer|mixter|gathering|party|new year.s eve|coffee|family style/i],
+		['Wellbeing', /yoga|pilates|workout|movement|muay thai|gym|strength|ritual|ceremony|sound bath|massage|treatment/i]
+	].filter(([, pattern]) => pattern.test(name)).map(([label]) => label);
+	let type = 'Programming';
+	if (/co-?working|work ?space|meeting room|private office/i.test(name)) type = 'Private Work Spaces';
+	else if (/sound bath|massage|treatment|facial/i.test(name)) type = 'Treatments';
+	else if (/garden|tour|tasting|dinner|lunch|supper|zine|gym pass|ritual|tarot/i.test(name)) type = 'Experiences';
+	return { interest: interests.join('|'), type };
+}
+
 function labels(field, tags, vocabulary, sample) {
 	const terms = new Set(tags.filter(tag => typeof tag === 'string').map(normal));
 	const actual = vocabulary.filter(label => {
@@ -43,6 +59,7 @@ export function combinedListings(root, sdk) {
 	}));
 	const demo = root.hasAttribute('data-tq-demo');
 	const experiences = root.hasAttribute('data-experiences');
+	const demoSamples = demo && !experiences && location.hostname === 'aethoshotels-tiquo.webflow.io';
 	const paramKey = key => experiences ? key : 'tq-' + key;
 	let entries = [];
 	const selected = new Map();
@@ -50,7 +67,8 @@ export function combinedListings(root, sdk) {
 	const params = new URLSearchParams(location.search);
 	const dates = listingDates(controls, sdk, params, apply);
 	if (page) {
-		examples.checked = !demo && params.get('tqSamples') === '1';
+		if (demoSamples) examples.closest('label').hidden = false;
+		examples.checked = demoSamples ? params.get('tqSamples') !== '0' : !demo && params.get('tqSamples') === '1';
 		for (const { dataset: { filter } } of groups) {
 			const values = params.getAll(paramKey(filter));
 			selected.set(filter, new Set(experiences ? values.flatMap(value => value.split(',')) : values));
@@ -66,7 +84,8 @@ export function combinedListings(root, sdk) {
 		for (const url of [current, detail]) {
 			dates?.write(url.searchParams);
 			url.searchParams.delete('tqSamples');
-			if (examples.checked) url.searchParams.set('tqSamples', '1');
+			if (demoSamples && !examples.checked) url.searchParams.set('tqSamples', '0');
+			if (!demo && examples.checked) url.searchParams.set('tqSamples', '1');
 			for (const group of groups) {
 				const key = group.dataset.filter;
 				url.searchParams.delete(paramKey(key));
@@ -157,7 +176,8 @@ export function combinedListings(root, sdk) {
 		for (const entry of entries) {
 			const { article, options, list, item, facets } = entry;
 			const tags = options.flatMap(service => service.tags || []);
-			const sample = examples.checked && samples.get(item.id);
+			const sample = examples.checked && (samples.get(item.id) ??
+				(demoSamples && list.kind === 'events' ? demoLabels(item.name) : undefined));
 			article.querySelector('[data-classification]').textContent = classified.map(({ key, vocab }) => {
 				facets[key] = labels(key, [...tags, ...split(list[key])], vocab, sample?.[key]);
 				if (demo && facets[key][0] === 'Unclassified') return '';

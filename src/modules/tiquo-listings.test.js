@@ -7,7 +7,7 @@ const titles = () => cards().map(card => card.querySelector('h3').textContent);
 const select = value => el('input[value="' + value + '"]').click();
 const loaded = () => vi.waitFor(() => expect(el('[data-controls]').disabled).toBe(false));
 
-function start(flows, fetch) {
+function start(flows, fetch, demo = false) {
 	document.body.innerHTML = `<div data-aethos-listings>
 		${flows.map(([id, kind]) => `<div data-flow="${id}" data-kind="${kind}"></div>`).join('')}
 		<span data-sample="class" data-interest="Music" data-type="Programming"></span>
@@ -17,15 +17,20 @@ function start(flows, fetch) {
 			<fieldset data-filter="interest" data-labels="Music|Culture|Food and Drink"><div data-options></div></fieldset>
 			<fieldset data-filter="type" data-labels="Experiences|Programming"><div data-options></div></fieldset>
 			<fieldset data-filter="format"><div data-options></div></fieldset>
-			<input type="checkbox" data-examples><button data-apply></button><button data-clear></button>
+			<label hidden><input type="checkbox" data-examples></label><button data-apply></button><button data-clear></button>
 		</fieldset>
 		<div role="status"></div><button data-retry></button><div data-report></div>
 		<div data-results></div><p data-empty></p>
 		<dialog><button></button><div data-booking></div></dialog>
 		<template><article><img><p data-place></p><p class="tql-meta"></p><h3></h3>
-			<p data-classification></p><details><p></p></details><ul></ul><button></button>
+			<p data-classification></p><details><p></p></details><ul></ul><button></button><a data-view-event></a>
 		</article></template>
 	</div>`;
+	if (demo) {
+		const root = el('[data-aethos-listings]');
+		root.dataset.tqDemo = '';
+		root.dataset.eventPage = '/tiquo/event';
+	}
 	let refresh;
 	window.Tiquo = {
 		ready: fn => fn(),
@@ -37,9 +42,43 @@ function start(flows, fetch) {
 }
 
 afterEach(() => {
+	history.replaceState(null, '', '/');
 	vi.useRealTimers();
 	document.body.replaceChildren();
 	delete window.Tiquo;
+});
+
+it('uses demo labels per missing field, preserving real ticket tags, filters and the catalogue', async () => {
+	const catalogue = {
+		currency: 'GBP',
+		categories: [
+			{ id: 'a', name: 'Dinner with DJs', serviceIds: ['a1','a2'] },
+			{ id: 'b', name: 'Literary salon', serviceIds: ['b1'] }
+		],
+		services: [
+			{ id: 'a1', name: 'Member', price: 0, location: london },
+			{ id: 'a2', name: 'Guest', price: 10, location: london, tags: ['type:Programming'] },
+			{ id: 'b1', name: 'Member', price: 0, location: london, tags: ['interest:Music'] }
+		]
+	};
+	const original = JSON.stringify(catalogue);
+	start([['a','events']], async () => catalogue, true);
+	await loaded();
+	expect(cards()[0].textContent).toContain('Food and Drink, Music');
+	expect(cards()[0].textContent).toContain('Type · Programming');
+	expect(cards()[1].textContent).not.toContain('Culture');
+	select('Food and Drink');
+	select('Programming');
+	el('[data-apply]').click();
+	expect(titles()).toEqual(['Dinner with DJs']);
+	select('Music');
+	el('[data-apply]').click();
+	expect(titles()).toEqual(['Dinner with DJs', 'Literary salon']);
+	el('[data-examples]').click();
+	expect(el('input[value="Food and Drink"]')).toBeNull();
+	expect(el('input[value="Music"]')).toBeTruthy();
+	expect(el('input[value="Programming"]')).toBeTruthy();
+	expect(JSON.stringify(catalogue)).toBe(original);
 });
 
 const london = { id: 'a', name: 'London' };
