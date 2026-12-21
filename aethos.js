@@ -6638,6 +6638,27 @@ function main() {
 			    }
 			    dialog.setAttribute("aria-labelledby", prefix + dialog.getAttribute("aria-labelledby"));
 			  }
+			  function diningTimeOptions(component) {
+			    const toMinutes = (value) => {
+			      const time = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value?.trim() ?? "");
+			      return time ? Number(time[1]) * 60 + Number(time[2]) : null;
+			    };
+			    const defaultStart = 7 * 60;
+			    const defaultEnd = 23 * 60;
+			    let start = toMinutes(component?.getAttribute("data-mbm-restaurant-time-start")) ?? defaultStart;
+			    let end = toMinutes(component?.getAttribute("data-mbm-restaurant-time-end")) ?? defaultEnd;
+			    if (start > end) {
+			      start = defaultStart;
+			      end = defaultEnd;
+			    }
+			    const step = 30;
+			    return Array.from({ length: Math.floor((end - start) / step) + 1 }, (_, index) => {
+			      const minutes = start + index * step;
+			      const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
+			      const minute = String(minutes % 60).padStart(2, "0");
+			      return hour + ":" + minute;
+			    });
+			  }
 			  function setDiningOptions(field, values, selected, prompt) {
 			    let select = field;
 			    if (field instanceof HTMLInputElement) {
@@ -6670,10 +6691,7 @@ function main() {
 			      [timeField, guestsField].some((field) => !(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) ||
 			      [stay, dining].some((panel) => !panel.dates?.querySelector(".mbm-calendar") || !panel.status || !panel.submit))
 			      return null;
-			    const diningTimes = Array.from({ length: 48 }, (_, index) => {
-			      const hour = String(Math.floor(index / 2)).padStart(2, "0");
-			      return hour + (index % 2 === 0 ? ":00" : ":30");
-			    });
+			    const diningTimes = diningTimeOptions(root.closest("[data-mbm-shared]"));
 			    const diningGuests = Array.from({ length: 20 }, (_, index) => String(index + 1));
 			    setDiningOptions(timeField, diningTimes, "", "Select time");
 			    setDiningOptions(guestsField, diningGuests, "2");
