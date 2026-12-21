@@ -107,7 +107,7 @@ html:not([data-tiquo-auth-ready="true"]) [data-tiquo-form="passwordless-signup"]
 
 .tiquo-section.tq-auth {
   padding: clamp(3rem, 9vw, 9rem) 0;
-  background: #252422;
+  background: var(--tq-page-bg);
   color: #faf8f3;
   overflow-wrap: anywhere;
 }

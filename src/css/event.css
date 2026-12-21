@@ -1,6 +1,6 @@
 .tqe {
   --ink:#faf8f3; --muted:#d2ccc1; --line:#59554e; --accent:#f5cc96;
-  background:#252422; color:var(--ink); padding:clamp(20px,5vw,80px);
+  background:var(--tq-page-bg); color:var(--ink); padding:clamp(20px,5vw,80px);
   font:400 16px/1.55 Arial,sans-serif; overflow-wrap:anywhere;
 }
 .tqe *, .tqe *::before, .tqe *::after { box-sizing:border-box }

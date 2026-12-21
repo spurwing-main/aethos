@@ -1,7 +1,7 @@
 .tql {
   --line: #534f49;
   --soft: #d2ccc1;
-  background: #252422;
+  background: var(--tq-page-bg);
   color: #faf8f3;
   padding: clamp(16px, 4vw, 64px);
   font: 400 15px/1.5 Arial, sans-serif;

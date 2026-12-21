@@ -20,7 +20,7 @@ body:has([data-tq-nav]) .site-header > .headers { display: none !important; }
   align-items: center;
   width: 100%;
   padding: 1.15rem clamp(1rem, 4vw, 4.5rem);
-  background: #282724;
+  background: var(--tq-page-bg);
   border-bottom: 1px solid var(--tq-line);
 }
 .tqn-left, .tqn-right { display: flex; align-items: center; gap: clamp(1rem, 2vw, 2.5rem); }

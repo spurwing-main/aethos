@@ -1,6 +1,6 @@
 .ae-profile {
   --line: #ffffff36; --muted: #d2cec7; --ink: #faf8f4;
-  box-sizing: border-box; color-scheme: dark; color: var(--ink); background: #292724;
+  box-sizing: border-box; color-scheme: dark; color: var(--ink); background: var(--tq-page-bg);
   font: inherit; font-size: 1rem; line-height: 1.5;
   width: 100%; padding: clamp(2rem, 6vw, 6rem) 5%;
 }

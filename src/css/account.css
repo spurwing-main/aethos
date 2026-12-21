@@ -4,7 +4,7 @@
   grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
   gap: clamp(2rem, 6vw, 6rem);
   padding: clamp(2rem, 6vw, 6rem) max(5%, (100% - 76rem) / 2);
-  color: #faf8f3; background: #252422;
+  color: #faf8f3; background: var(--tq-page-bg);
   font: 400 1rem/1.55 Arial, sans-serif;
   overflow-wrap: anywhere;
 }
