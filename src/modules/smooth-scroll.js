@@ -30,9 +30,11 @@ export function initSmoothScroll(root = document, aethos = window.aethos) {
 				ScrollTrigger.refresh();
 			},
 			onFocusIn: () => {
-				// Prevent focus on hc-ibe element
-				var focused = document.activeElement;
-				if (focused.tagName.toLowerCase() === "hc-ibe") {
+				// Keep focus in the fixed consent dialog without scrolling to its shadow host.
+				const focused = document.activeElement;
+				if (focused?.id === "usercentrics-cmp-ui") return false;
+
+				if (focused?.tagName === "HC-IBE") {
 					aethos.log('Blocked focus to "hc-ibe"');
 					return false;
 				}

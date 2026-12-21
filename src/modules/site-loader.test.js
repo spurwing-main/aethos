@@ -47,6 +47,31 @@ it('leaves scroll and HotelChamp alone when skipping the hero video intro', () =
 	expect(site.functions.showHC).not.toHaveBeenCalled();
 });
 
+it.each(['header', 'header-bar_inner', 'Lottie'])('recovers without a late scroll lock when missing %s', missing => {
+	document.body.insertAdjacentHTML('beforeend', '<header class="header"><div class="header-bar_inner"></div>' +
+		'<div class="header-bar_logo-wrap"></div><div class="header-bar_middle"><svg class="logo"></svg></div></header>');
+	const loadAnimation = vi.fn();
+	if (missing !== 'Lottie') document.querySelector('.' + missing).remove();
+	vi.stubGlobal('lottie', missing === 'Lottie' ? undefined : { loadAnimation });
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	const finished = vi.fn();
+	document.addEventListener('aethos:loaderEnd', finished);
+	try {
+		initSiteLoader(document, site);
+		vi.advanceTimersByTime(8100);
+		expect(loadAnimation).not.toHaveBeenCalled();
+		expect(site.loader.isActive).toBe(false);
+		expect(finished).toHaveBeenCalledOnce();
+		expect(site.helpers.pauseScroll.mock.calls).toEqual([[false]]);
+		expect(site.functions.showHC.mock.calls).toEqual([[false], [true]]);
+		expect(gsap.set).toHaveBeenCalledWith('.header-bar', { y: 0 });
+		expect(gsap.set).toHaveBeenCalledWith(document.querySelector('.site-loader'), { display: 'none' });
+	} finally {
+		warn.mockRestore();
+		document.removeEventListener('aethos:loaderEnd', finished);
+	}
+});
+
 it.each(['data_failed', 'timeout'])('releases scroll and HotelChamp once after Lottie %s', reason => {
 	document.body.insertAdjacentHTML('beforeend', '<header class="header"><div class="header-bar_inner"></div>' +
 		'<div class="header-bar_logo-wrap"></div><div class="header-bar_middle"><svg class="logo"></svg></div></header>');

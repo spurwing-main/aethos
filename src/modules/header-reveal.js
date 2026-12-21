@@ -28,7 +28,7 @@ export function initHeaderReveal(root = document, aethos = window.aethos) {
 		})
 		.progress(1);
 
-	let lastScrollY = window.scrollY;
+	let lastScrollY = Math.round(aethos.smoother?.scrollTop() ?? window.scrollY);
 	let scrollBuffer = 0;
 
 	aethos.headerScrollTrigger = ScrollTrigger.create({
@@ -37,16 +37,13 @@ export function initHeaderReveal(root = document, aethos = window.aethos) {
 		pin: ".site-header",
 		pinSpacing: false,
 		onUpdate: (self) => {
-			// prevent header from hiding if it was forced to show
-			if (aethos.nav.headerForcedShown) {
-				return;
-			}
-
-			const currentScrollY = window.scrollY;
+			// The trigger can move before window.scrollY catches up.
+			const currentScrollY = Math.round(self.scroll());
 			const deltaY = currentScrollY - lastScrollY;
+			lastScrollY = currentScrollY;
 
-			if (currentScrollY <= showThreshold) {
-				// **Always show header near top**
+			// Keep the parent visible while the intro animates the header bar.
+			if (aethos.loader?.isActive || aethos.nav.headerForcedShown || currentScrollY <= showThreshold) {
 				aethos.nav.headerRevealAnim.play();
 				scrollBuffer = 0;
 			} else if (deltaY > 0 && currentScrollY > hideThreshold) {
@@ -61,8 +58,6 @@ export function initHeaderReveal(root = document, aethos = window.aethos) {
 					scrollBuffer = 0;
 				}
 			}
-
-			lastScrollY = currentScrollY; // Update last scroll position
 		},
 	});
 }
