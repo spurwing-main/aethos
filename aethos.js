@@ -346,9 +346,12 @@ function main() {
 					ScrollTrigger.refresh();
 				},
 				onFocusIn: () => {
-					// Prevent focus on hc-ibe element
-					var focused = document.activeElement;
-					if (focused.tagName.toLowerCase() === "hc-ibe") {
+					// The fixed consent dialog's shadow host sits at the end of the page.
+					// Keep focus in the dialog without scrolling to the host.
+					const focused = document.activeElement;
+					if (focused?.id === "usercentrics-cmp-ui") return false;
+
+					if (focused?.tagName === "HC-IBE") {
 						aethos.log('Blocked focus to "hc-ibe"');
 						return false;
 					}
@@ -795,11 +798,10 @@ function main() {
 		let header_bar_inner = header?.querySelector(".header-bar_inner");
 
 		// Check if any required element is missing
-		if (!header || !loader || !lottie_container || !header_logo_wrap || !header_logo) {
+		if (!header || !lottie_container || !header_logo_wrap || !header_logo || !header_bar_inner) {
 			console.warn("One or more required elements are missing. Exiting...");
-			aethos.functions.showHC(true);
-			aethos.helpers.pauseScroll(false);
-			return; // Exit early
+			loaderEnds_v2();
+			return;
 		}
 
 		// get height of header logo
@@ -1228,7 +1230,7 @@ function main() {
 			})
 			.progress(1);
 
-		let lastScrollY = window.scrollY;
+		let lastScrollY = Math.round(aethos.smoother?.scrollTop() ?? window.scrollY);
 		let scrollBuffer = 0;
 
 		aethos.headerScrollTrigger = ScrollTrigger.create({
@@ -1237,16 +1239,17 @@ function main() {
 			pin: ".site-header",
 			pinSpacing: false,
 			onUpdate: (self) => {
-				// prevent header from hiding if it was forced to show
-				if (aethos.nav.headerForcedShown) {
-					return;
-				}
-
-				const currentScrollY = window.scrollY;
+				// ScrollSmoother can update the trigger before window.scrollY catches up.
+				const currentScrollY = Math.round(self.scroll());
 				const deltaY = currentScrollY - lastScrollY;
+				lastScrollY = currentScrollY;
 
-				if (currentScrollY <= showThreshold) {
-					// **Always show header near top**
+				// The intro animates .header-bar itself. Keep its parent in place during focus changes.
+				if (
+					aethos.loader?.isActive ||
+					aethos.nav.headerForcedShown ||
+					currentScrollY <= showThreshold
+				) {
 					aethos.nav.headerRevealAnim.play();
 					scrollBuffer = 0;
 				} else if (deltaY > 0 && currentScrollY > hideThreshold) {
@@ -1261,8 +1264,6 @@ function main() {
 						scrollBuffer = 0;
 					}
 				}
-
-				lastScrollY = currentScrollY; // Update last scroll position
 			},
 		});
 		// } else if (aethos.settings.theme == "club") {
