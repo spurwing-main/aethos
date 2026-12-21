@@ -1,7 +1,21 @@
 import { availableDays, dayOffset, printDate, venueToday } from './tiquo-availability.js';
 
-// A single destination uses the venue's calendar, irrespective of browser timezone.
+// The original Members Events embed has a filter grid but no date inputs.
+function addMemberDates(controls) {
+	const grid = controls.querySelector('.tql-facets');
+	if (!grid || controls.querySelector('[data-from]')) return;
+	grid.insertAdjacentHTML('beforeend', `
+		<fieldset>
+			<legend>Date</legend>
+			<label class="tql-date">Start date<input type="date" data-from></label>
+			<label class="tql-date">End date (optional)<input type="date" data-to></label>
+			<p class="tql-info">Leave the end date blank for a single day. Checks availability for one person in local time.</p>
+		</fieldset>`);
+	controls.insertAdjacentHTML('beforeend', '<p role="alert" data-date-message></p>');
+}
+
 export function listingDates(controls, sdk, params, redraw) {
+	if (controls.closest('[data-tq-demo]')) addMemberDates(controls);
 	const from = controls.querySelector('[data-from]');
 	const to = controls.querySelector('[data-to]');
 	if (!from || !to) return null;
@@ -13,6 +27,7 @@ export function listingDates(controls, sdk, params, redraw) {
 	let end = to.value;
 	let revision = 0;
 	let matches = null;
+	let checkedFlows;
 
 	function reset() {
 		revision++;
@@ -33,17 +48,28 @@ export function listingDates(controls, sdk, params, redraw) {
 		if (end) query.set('dateTo', end);
 	}
 
-	function check(entries, restore = false) {
-		if (!restore && from.value === start && to.value === end && matches) return;
+	function check(entries, destinations, restore = false) {
+		const flows = new Map();
+		for (const entry of entries) {
+			if (destinations?.size && !entry.facets.destination.some(place => destinations.has(place))) continue;
+			const id = entry.list.flow;
+			if (!flows.has(id)) flows.set(id, { remaining: new Set(), zone: entry.options[0].location?.timezone });
+			flows.get(id).remaining.add(entry);
+		}
+		const flowKey = JSON.stringify([...flows.keys()]);
+		if (!restore && from.value === start && to.value === end && matches && flowKey === checkedFlows) return;
 		reset();
+		checkedFlows = flowKey;
 		if (!restore) {
 			start = from.value;
 			end = to.value;
 		}
-		if (!entries.length) return;
-		const zone = entries[0].options[0].location?.timezone;
+		if (!flows.size) return;
+		// The same instant can still be today in London and tomorrow in Milan.
 		try {
-			if (zone) from.min = to.min = venueToday(zone);
+			for (const flow of flows.values()) flow.today = flow.zone && venueToday(flow.zone);
+			const days = [...flows.values()].map(flow => flow.today);
+			from.min = to.min = days.every(Boolean) ? days.sort()[0] : '';
 		} catch {
 			from.min = to.min = '';
 		}
@@ -60,7 +86,7 @@ export function listingDates(controls, sdk, params, redraw) {
 		}
 		const token = revision;
 		button.disabled = true;
-		findMatches(entries, start, end || start, token).then(result => {
+		findMatches(flows, start, end || start, token).then(result => {
 			if (token !== revision) return;
 			matches = result;
 			button.disabled = false;
@@ -73,12 +99,10 @@ export function listingDates(controls, sdk, params, redraw) {
 		});
 	}
 
-	async function findMatches(entries, first, last, token) {
+	async function findMatches(flows, first, last, token) {
 		const result = new Map();
-		const flows = new Set(entries.map(entry => entry.list.flow));
-		await Promise.all([...flows].map(async flow => {
-			const remaining = new Set(entries.filter(entry => entry.list.flow === flow));
-			for (let date = first; date <= last && remaining.size; date = dayOffset(date, 7)) {
+		await Promise.all([...flows].map(async ([flow, { remaining, today }]) => {
+			for (let date = first < today ? today : first; date <= last && remaining.size; date = dayOffset(date, 7)) {
 				if (token !== revision) return;
 				const until = dayOffset(date, 6);
 				const days = await availableDays(sdk, flow, date, until < last ? until : last);

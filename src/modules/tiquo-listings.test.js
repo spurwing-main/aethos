@@ -13,10 +13,12 @@ function start(flows, fetch, demo = false) {
 		<span data-sample="class" data-interest="Music" data-type="Programming"></span>
 		<span data-sample="tour" data-interest="Culture" data-type="Experiences"></span>
 		<fieldset data-controls>
+			<div class="tql-facets">
 			<fieldset data-filter="destination"><div data-options></div></fieldset>
 			<fieldset data-filter="interest" data-labels="Music|Culture|Food and Drink"><div data-options></div></fieldset>
 			<fieldset data-filter="type" data-labels="Experiences|Programming"><div data-options></div></fieldset>
 			<fieldset data-filter="format"><div data-options></div></fieldset>
+			</div>
 			<label hidden><input type="checkbox" data-examples></label><button data-apply></button><button data-clear></button>
 		</fieldset>
 		<div role="status"></div><button data-retry></button><div data-report></div>
@@ -46,6 +48,45 @@ afterEach(() => {
 	vi.useRealTimers();
 	document.body.replaceChildren();
 	delete window.Tiquo;
+});
+
+it('checks member dates by destination, including midnight differences and restored ranges', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date('2026-12-21T23:30:00Z'));
+	history.replaceState(null, '', '/tiquo/services?dateFrom=2026-12-21');
+	start([['Rome','events'],['London','events']], async id => ({
+		categories: [{ id, name: id, serviceIds: ['ticket'] }],
+		services: [{ id: 'ticket', name: 'Member', location: { name: id, timezone: 'Europe/' + id } }]
+	}), true);
+	const get = window.Tiquo.getFlowAvailability = vi.fn(async (id, {dateFrom, dateTo}) => ({
+		days: [...new Set([dateFrom, dateTo])].map(date => ({date, serviceIds: ['ticket']}))
+	}));
+	const ready = () => vi.waitFor(() => expect(el('[data-apply]').disabled).toBe(false));
+	await loaded();
+	await ready();
+	expect(el('[data-from]').min).toBe('2026-12-21');
+	expect(titles()).toEqual(['London']);
+	expect(get.mock.calls).toEqual([['London', {dateFrom:'2026-12-21', dateTo:'2026-12-21', partySize:1}]]);
+	el('[data-to]').value = '2026-12-22';
+	el('[data-apply]').click();
+	await ready();
+	expect(titles()).toEqual(['Rome', 'London']);
+	expect(get).toHaveBeenCalledWith('Rome', {dateFrom:'2026-12-22', dateTo:'2026-12-22', partySize:1});
+	const link = new URL(cards()[0].querySelector('a').href);
+	expect(Object.fromEntries(link.searchParams)).toMatchObject({
+		dateFrom: '2026-12-21', dateTo: '2026-12-22', tqDay: '2026-12-22'
+	});
+	get.mockClear();
+	select('London');
+	el('[data-apply]').click();
+	await ready();
+	expect(get.mock.calls.map(([flow]) => flow)).toEqual(['London']);
+	expect(titles()).toEqual(['London']);
+	el('[data-clear]').click();
+	expect(location.search).toBe('');
+	expect(el('[data-from]').value).toBe('');
+	expect(el('[data-to]').value).toBe('');
+	expect(titles()).toEqual(['Rome', 'London']);
 });
 
 it('uses demo labels per missing field, preserving real ticket tags, filters and the catalogue', async () => {

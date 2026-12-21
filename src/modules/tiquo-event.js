@@ -145,9 +145,9 @@ export function initTiquoEvent(scope = document) {
 		const experiences = params.get('tqListing') === 'experiences';
 		const back = experiences ? new URL('/tiquo/experiences', location.origin) : new URL(link.href);
 		if (experiences) link.textContent = '← Back to experiences';
-		const filters = experiences ? ['category', 'vibe', 'dateFrom', 'dateTo']
+		const filters = experiences ? ['category', 'vibe']
 			: ['tq-destination', 'tq-type', 'tq-interest', 'tq-format'];
-		for (const key of [...filters, 'tqSamples']) {
+		for (const key of [...filters, 'dateFrom', 'dateTo', 'tqSamples']) {
 			for (const value of params.getAll(key)) back.searchParams.append(key, value);
 		}
 		if (params.get('env') === 'local') back.searchParams.set('env', 'local');
@@ -158,7 +158,7 @@ export function initTiquoEvent(scope = document) {
 		}
 		withTiquo(root, '[data-state]', sdk => {
 			root.dataset.mounted = 'true';
-			mount(root, sdk, flow, categoryId, experiences ? params.get('tqDay') : null);
+			mount(root, sdk, flow, categoryId, params.get('tqDay'));
 		});
 	}
 }

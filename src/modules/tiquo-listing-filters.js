@@ -169,6 +169,7 @@ export function combinedListings(root, sdk) {
 			}
 			selected.set(key, active);
 		}
+		if (!changeLabelsOnly) dates?.check(entries, selected.get('destination'), true);
 		apply();
 	}
 
@@ -192,7 +193,7 @@ export function combinedListings(root, sdk) {
 			const checked = group.querySelectorAll('input:checked');
 			selected.set(group.dataset.filter, new Set([...checked].map(input => input.value)));
 		}
-		dates?.check(entries);
+		dates?.check(entries, selected.get('destination'));
 		apply();
 	};
 	controls.querySelector('[data-clear]').onclick = () => {
@@ -251,7 +252,6 @@ export function combinedListings(root, sdk) {
 			}
 		}
 		grid.replaceChildren(...entries.map(entry => entry.article));
-		dates?.check(entries, true);
 		classify();
 		controls.disabled = false;
 		const elapsed = Math.round(performance.now() - started);

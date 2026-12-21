@@ -30,7 +30,9 @@ Both entry pages use [Tiquo’s email verification flow](https://docs.tiquo.co/e
 
 A session identifies a signed-in user. Membership entitlement still needs a separate check. The main menu and Destinations are visual placeholders. The top-level Membership link goes to /club. Book now uses the site's general booking trigger and #reservenow fallback. Opening the Master Booking Modal also requires that module to be enabled for the page.
 
-Members Events shows all destinations by default. Filters use actual catalogue values that match the configured vocabulary. Editorial ownership of Home Club stays with Aethos. The profile hides a field named Home Club, but Tiquo must enforce staff-only editing. Confirm the field ID before connecting it. The account navigation becomes a two-column menu on phones.
+Members Events shows all destinations by default. JavaScript adds date controls to the demo embed. Choose one day or an inclusive range of up to 35 days. Dates check real availability for one person in each venue’s time zone. Untick **Use sample labels** on the clone to remove the example interests and types.
+
+Editorial ownership of Home Club stays with Aethos. The profile hides a field named Home Club, but Tiquo must enforce staff-only editing. Confirm the field ID before connecting it. The account navigation becomes a two-column menu on phones.
 
 Bookings use the dates supplied by Tiquo. A venue-managed response displays contact guidance. Confirm stay names, dates and the correct contact link using an imported Mews booking. Keep the demo read-only during review. Do not submit bookings or change payment methods.
 

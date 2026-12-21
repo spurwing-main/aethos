@@ -98,6 +98,11 @@ it('treats a partial week as unknown and ignores a stale response after paging',
 	expect(Date.parse(windows[2].dateFrom) - Date.parse(windows[0].dateFrom)).toBe(7 * 86400000);
 });
 
+it('returns to Members Events with the date range, without the individual match date', () => {
+	start('flow=one&categoryId=concert&tq-type=Programming&dateFrom=2026-12-21&dateTo=2026-12-27&tqDay=2026-12-22');
+	expect(el('[data-back]').href).toBe(location.origin + '/tiquo/services?tq-type=Programming&dateFrom=2026-12-21&dateTo=2026-12-27');
+});
+
 it('returns to the destination listing with its filters and omits tracking parameters', () => {
 	start('flow=one&categoryId=concert&tqListing=experiences&category=Culture&vibe=Nature&_gl=ignored');
 	expect(el('[data-back]').href).toBe(location.origin + '/tiquo/experiences?category=Culture&vibe=Nature');
