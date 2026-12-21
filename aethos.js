@@ -3518,11 +3518,16 @@ function main() {
 
 		// Add Aethos locations from DOM
 		destinations.forEach((destEl) => {
-			let destination = {};
-			destination.lat = parseFloat(destEl.getAttribute("aethos-dest-lat"));
-			destination.long = parseFloat(destEl.getAttribute("aethos-dest-long"));
-			if (!destination.lat || !destination.long) {
-				return;
+			const parts = destEl.getAttribute("aethos-dest-latlong")?.split(",") ?? [];
+			const [lat, long] = parts.map((part) => Number(part.trim() || NaN));
+			const destination = { lat, long };
+			const hasCombinedCoordinates = parts.length === 2 && Math.abs(lat) <= 90 && Math.abs(long) <= 180;
+			if (!hasCombinedCoordinates) {
+				destination.lat = parseFloat(destEl.getAttribute("aethos-dest-lat"));
+				destination.long = parseFloat(destEl.getAttribute("aethos-dest-long"));
+				if (!destination.lat || !destination.long) {
+					return;
+				}
 			}
 			destination.name = destEl.getAttribute("aethos-dest-name");
 			const markerName = destination.name?.trim() || `${destination.lat}, ${destination.long}`;
