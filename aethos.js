@@ -6448,7 +6448,7 @@ function main() {
 			    target.setDate(Math.min(day.getDate(), last));
 			    return target;
 			  }
-			  function bindCalendar(host, template, { getValue, getMinimum, onChange }) {
+			  function bindCalendar(host, template, { getValue, getOpeningDate, getMinimum, onChange }) {
 			    const calendar = host.querySelector(".mbm-calendar");
 			    calendar.append(template.content.cloneNode(true));
 			    const grid = calendar.querySelector(".mbm-days");
@@ -6519,7 +6519,7 @@ function main() {
 			        const label = button.querySelector(".mbm-date-label") ?? button.firstElementChild;
 			        calendar.setAttribute("aria-label", label.textContent + " calendar");
 			        calendar.hidden = false;
-			        goTo(getValue(button.name) ?? getMinimum(button.name), true);
+			        goTo(getValue(button.name) ?? getOpeningDate(button.name) ?? getMinimum(button.name), true);
 			      });
 			    }
 			    host.addEventListener("focusout", (event) => {
@@ -6736,6 +6736,9 @@ function main() {
 			    const panels = [stay, dining];
 			    const calendars = panels.map((panel) => bindCalendar(panel.dates, calendarTemplate, {
 			      getValue: (name) => values[name],
+			      getOpeningDate: (name) => panel === stay && (name === "checkIn" || !values.checkIn)
+			        ? data.hotels.get(stay.fields.hotel.value)?.stay.reopeningDate
+			        : null,
 			      getMinimum: (name) => name === "checkOut" && values.checkIn ? addDays(values.checkIn, 1) : today(),
 			      onChange(name, value) {
 			        values[name] = value;
@@ -7373,12 +7376,12 @@ function main() {
 			        counts.set(id, (counts.get(id) ?? 0) + 1);
 			    }
 			    const choices = /* @__PURE__ */ new Map();
-			    for (const { key, propertyId, enabled } of destinations) {
+			    for (const { key, propertyId, enabled, reopeningDate } of destinations) {
 			      const id = propertyId?.trim();
 			      if (!id)
 			        continue;
 			      const issue = !hotelchampId.test(id) ? "malformed Hotelchamp ID" : counts.get(id.toLowerCase()) !== 1 ? "ambiguous Hotelchamp ID" : null;
-			      choices.set(key, { propertyId: id, listed: true, paused: enabled !== true || Boolean(issue), issue });
+			      choices.set(key, { propertyId: id, listed: true, paused: enabled !== true || Boolean(issue), issue, reopeningDate });
 			    }
 			    return choices;
 			  }
@@ -7441,6 +7444,14 @@ function main() {
 			    const value = row.dataset.order?.trim();
 			    return value && Number.isFinite(Number(value)) ? Number(value) : null;
 			  }
+			  function readReopeningDate(value) {
+			    const [date, timestamp] = (value?.trim() ?? "").split("T");
+			    if (timestamp !== undefined && !Number.isFinite(Date.parse(value)))
+			      return null;
+			    // Use the CMS calendar date in the guest's calendar without shifting it across time zones.
+			    const local = localCalendarDate(date);
+			    return local ? addDays(local, 0) : null;
+			  }
 			  function projectCatalogue(destinations, restaurants, approved) {
 			    const stays = hotelChoices(destinations);
 			    const destinationRows = destinations.map(({ key, label, order: order2, messageFragment }) => ({
@@ -7492,7 +7503,8 @@ function main() {
 			    return projectCatalogue(destinations.map((row) => ({
 			      ...common(row),
 			      propertyId: row.dataset.propertyId,
-			      enabled: row.dataset.enabled === "true"
+			      enabled: row.dataset.enabled === "true",
+			      reopeningDate: readReopeningDate(row.dataset.mbmReopeningDate)
 			    })), restaurants.map((row) => ({
 			      ...common(row),
 			      destinationKey: row.dataset.destinationKey,
