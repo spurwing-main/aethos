@@ -6448,7 +6448,7 @@ function main() {
 			    target.setDate(Math.min(day.getDate(), last));
 			    return target;
 			  }
-			  function bindCalendar(host, template, { getValue, getOpeningDate, getMinimum, onChange }) {
+			  function bindCalendar(host, template, { getValue, getMinimum, onChange }) {
 			    const calendar = host.querySelector(".mbm-calendar");
 			    calendar.append(template.content.cloneNode(true));
 			    const grid = calendar.querySelector(".mbm-days");
@@ -6519,7 +6519,7 @@ function main() {
 			        const label = button.querySelector(".mbm-date-label") ?? button.firstElementChild;
 			        calendar.setAttribute("aria-label", label.textContent + " calendar");
 			        calendar.hidden = false;
-			        goTo(getValue(button.name) ?? getOpeningDate(button.name) ?? getMinimum(button.name), true);
+			        goTo(getValue(button.name) ?? getMinimum(button.name), true);
 			      });
 			    }
 			    host.addEventListener("focusout", (event) => {
@@ -6528,7 +6528,7 @@ function main() {
 			    });
 			    calendar.addEventListener("click", (event) => {
 			      const control = event.target.closest("button");
-			      if (!trigger || !control)
+			      if (!trigger || !control || control.disabled)
 			        return;
 			      if (control.dataset.monthStep) {
 			        goTo(moveMonth(cursor, Number(control.dataset.monthStep)), false);
@@ -6734,12 +6734,20 @@ function main() {
 			    let opener;
 			    let backdropDown = false;
 			    const panels = [stay, dining];
+			    function earliestCheckIn(hotel) {
+			      const currentDay = today();
+			      const reopeningDate = hotel?.stay.reopeningDate;
+			      return reopeningDate && reopeningDate > currentDay ? reopeningDate : currentDay;
+			    }
 			    const calendars = panels.map((panel) => bindCalendar(panel.dates, calendarTemplate, {
 			      getValue: (name) => values[name],
-			      getOpeningDate: (name) => panel === stay && (name === "checkIn" || !values.checkIn)
-			        ? data.hotels.get(stay.fields.hotel.value)?.stay.reopeningDate
-			        : null,
-			      getMinimum: (name) => name === "checkOut" && values.checkIn ? addDays(values.checkIn, 1) : today(),
+			      getMinimum(name) {
+			        if (panel === dining)
+			          return today();
+			        const minimum = earliestCheckIn(data.hotels.get(stay.fields.hotel.value));
+			        const { checkIn } = values;
+			        return name === "checkOut" && checkIn && checkIn >= minimum ? addDays(checkIn, 1) : minimum;
+			      },
 			      onChange(name, value) {
 			        values[name] = value;
 			        if (name === "checkIn" && values.checkOut && (!value || values.checkOut <= value))
@@ -6750,7 +6758,7 @@ function main() {
 			    function staySearch() {
 			      const hotel = data.hotels.get(stay.fields.hotel.value);
 			      const { checkIn, checkOut } = values;
-			      if (!hotel || hotel.stay.paused === true || !checkIn || !checkOut || checkIn < today() || checkOut <= checkIn)
+			      if (!hotel || hotel.stay.paused === true || !checkIn || !checkOut || checkIn < earliestCheckIn(hotel) || checkOut <= checkIn)
 			        return null;
 			      return { type: "stay", destinationKey: hotel.key, propertyId: hotel.stay.propertyId, checkIn: dateKey(checkIn), checkOut: dateKey(checkOut) };
 			    }
@@ -6904,6 +6912,15 @@ function main() {
 			      backdropDown = false;
 			      if (dialog.open && !event.target.closest("[data-mbm-dates]"))
 			        calendars[activeTab].close();
+			    });
+			    stay.fields.hotel.addEventListener("change", () => {
+			      const minimum = earliestCheckIn(data.hotels.get(stay.fields.hotel.value));
+			      if (values.checkIn && values.checkIn < minimum) {
+			        values.checkIn = null;
+			        values.checkOut = null;
+			      }
+			      if (values.checkOut && values.checkOut < minimum)
+			        values.checkOut = null;
 			    });
 			    panels.forEach((panel, index) => {
 			      panel.form.addEventListener("input", refresh);
