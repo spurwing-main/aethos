@@ -11,7 +11,7 @@ function moveMonth(day, amount) {
 	return target;
 }
 
-export function bindCalendar(host, template, { getValue, getMinimum, onChange }) {
+export function bindCalendar(host, template, { getValue, getOpeningDate, getMinimum, onChange }) {
 	const dayLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' });
 	const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 	const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
@@ -86,7 +86,7 @@ export function bindCalendar(host, template, { getValue, getMinimum, onChange })
 			const label = button.querySelector('.mbm-date-label') ?? button.firstElementChild;
 			calendar.setAttribute('aria-label', label.textContent + ' calendar');
 			calendar.hidden = false;
-			goTo(getValue(button.name) ?? getMinimum(button.name), true);
+			goTo(getValue(button.name) ?? getOpeningDate(button.name) ?? getMinimum(button.name), true);
 		});
 	}
 

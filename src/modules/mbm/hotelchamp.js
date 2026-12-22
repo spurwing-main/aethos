@@ -1,14 +1,4 @@
-import { isBookingDate } from './booking-date.js';
-
-function localCalendarDate(value) {
-	if (!isBookingDate(value)) return null;
-	const [year, month, day] = value.split('-').map(Number);
-	const local = new Date(2000, 0, 1, 12);
-	local.setFullYear(year, month - 1, day);
-	return local.getFullYear() === year && local.getMonth() === month - 1 && local.getDate() === day
-		? local
-		: null;
-}
+import { localCalendarDate } from './booking-date.js';
 
 export function hotelchampOptions(payload, properties) {
 	const { destinationKey, propertyId, checkIn, checkOut } = payload;

@@ -1,3 +1,5 @@
+import { localCalendarDate } from './booking-date.js';
+import { addDays } from './calendar.js';
 import { validateSevenRoomsUrl } from './sevenrooms.js';
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -21,6 +23,10 @@ const modes = new Map([
 const messageTags = new Set(['p', 'br', 'strong', 'em', 'b', 'i', 'ul', 'ol', 'li', 'a']);
 const blockedTags = 'script,style,iframe,object,embed,template,svg,math,audio,video,picture,img,link,form';
 const contactBase = 'https://www.aethos.com/';
+const cmsMonthNames = [
+	'January', 'February', 'March', 'April', 'May', 'June',
+	'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 function hotelChoices(destinations) {
 	const counts = new Map();
@@ -29,7 +35,7 @@ function hotelChoices(destinations) {
 		if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
 	}
 	const choices = new Map();
-	for (const { key, propertyId, enabled } of destinations) {
+	for (const { key, propertyId, enabled, reopeningDate } of destinations) {
 		const id = propertyId?.trim();
 		if (!id) continue;
 		const issue = !hotelchampId.test(id)
@@ -37,7 +43,7 @@ function hotelChoices(destinations) {
 			: counts.get(id.toLowerCase()) !== 1
 				? 'ambiguous Hotelchamp ID'
 				: null;
-		choices.set(key, { propertyId: id, paused: enabled !== true || Boolean(issue), issue });
+		choices.set(key, { propertyId: id, paused: enabled !== true || Boolean(issue), issue, reopeningDate });
 	}
 	return choices;
 }
@@ -86,6 +92,23 @@ function uniqueRows(rows) {
 function orderFrom(row) {
 	const value = row.dataset.order?.trim();
 	return value && Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+function readReopeningDate(value) {
+	const text = value?.trim() ?? '';
+	const [date, timestamp] = text.split('T');
+	if (timestamp !== undefined && !Number.isFinite(Date.parse(text))) return null;
+	const formatted = /^([A-Za-z]+) (\d{1,2}), (\d{4})$/.exec(text);
+	const key = formatted
+		? [
+				formatted[3],
+				String(cmsMonthNames.indexOf(formatted[1]) + 1).padStart(2, '0'),
+				formatted[2].padStart(2, '0'),
+			].join('-')
+		: date;
+	// Preserve the CMS calendar day in the guest's calendar.
+	const local = localCalendarDate(key);
+	return local ? addDays(local, 0) : null;
 }
 
 function projectCatalogue(destinations, restaurants) {
@@ -155,6 +178,7 @@ function readCatalogue(destinations, restaurants, doc) {
 			...common(row),
 			propertyId: row.dataset.propertyId,
 			enabled: row.dataset.enabled === 'true',
+			reopeningDate: readReopeningDate(row.dataset.mbmReopeningDate),
 		})),
 		restaurants.map((row) => ({
 			...common(row),

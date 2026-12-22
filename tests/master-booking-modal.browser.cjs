@@ -31,6 +31,8 @@ const markup = `<!doctype html><div class="page-wrap">
     <template data-mbm-catalogue="1">
       ${list('destinations', [
         `<div data-mbm-destination data-key="ericeira" data-label="Coast" data-enabled="true" data-property-id="${id}"></div>`,
+        '<div data-mbm-destination data-key="mallorca" data-label="Mallorca" data-enabled="true" data-property-id="00000000-1111-2222-3333-444444444445" data-mbm-reopening-date="March 15, 2027"></div>',
+        '<div data-mbm-destination data-key="sardinia" data-label="Sardinia" data-enabled="true" data-property-id="00000000-1111-2222-3333-444444444446" data-mbm-reopening-date="2027-04-01T00:00:00.000Z"></div>',
       ])}
       ${list('restaurants', [
         `<div data-mbm-restaurant data-key="${restaurant}" data-label="Table" data-mode="Booking enabled" data-destination-key="ericeira"
@@ -58,6 +60,7 @@ async function run() {
   const browser = await chromium.launch({ executablePath: process.env.AETHOS_CHROMIUM });
   try {
     const page = await browser.newPage({ timezoneId: 'America/Los_Angeles' });
+    await page.clock.setFixedTime(new Date('2027-01-12T12:00:00Z'));
     page.setDefaultTimeout(3000);
     const errors = [],
       frames = [];
@@ -77,13 +80,17 @@ async function run() {
     const drawer = page.locator('[data-mbm-dialog]');
     const service = page.locator('[data-mbm-shared-service] dialog');
     const searches = () => page.evaluate(() => window.searches);
-    async function load(route, remove, { origin = 'https://mbm.test', defaultOn } = {}) {
+    async function load(route, remove, { origin = 'https://mbm.test', defaultOn, restaurantHours } = {}) {
       await page.goto(origin + route);
       await page.addScriptTag({ content: bundle });
       await page.evaluate(
-        ({ remove, restaurant, defaultOn }) => {
+        ({ remove, restaurant, defaultOn, restaurantHours }) => {
           if (defaultOn !== undefined) window.aethosMbmDefault = defaultOn;
           if (remove) document.querySelector(remove).remove();
+          const shared = document.querySelector('[data-mbm-shared]');
+          for (const [key, value] of Object.entries(restaurantHours ?? {})) {
+            shared.setAttribute('data-mbm-restaurant-time-' + key, value);
+          }
           const wrap = document.querySelector('.page-wrap');
           if (location.pathname.startsWith('/destinations/')) {
             wrap.setAttribute('aethos-destination-slug', location.pathname.split('/').pop());
@@ -134,7 +141,7 @@ async function run() {
             if (['siteSetup', 'masterBookingModal', 'hotelChamp'].includes(mod.name)) mod.init(document);
           }
         },
-        { remove, restaurant, defaultOn },
+        { remove, restaurant, defaultOn, restaurantHours },
       );
     }
     async function pick(name) {
@@ -214,10 +221,64 @@ async function run() {
     assert.deepEqual((await searches()).slice(2), [[id, start, end]]);
     assert.equal(await drawer.isVisible(), false);
     console.log('PASS MBM stay dates and single HotelChamp handoff');
+
+    await load('/destinations/ericeira', null, { origin: clone });
+    await page.click('#book');
+    const hotel = drawer.locator('[name=hotel]');
+    const checkIn = drawer.locator('[name=checkIn]');
+    const checkOut = drawer.locator('[name=checkOut]');
+    const focusDate = () => drawer.locator('[data-date]:focus').getAttribute('data-date');
+    for (const [key, openingDate] of [
+      ['ericeira', '2027-01-12'], ['sardinia', '2027-04-01'], ['mallorca', '2027-03-15'],
+    ]) {
+      await hotel.selectOption(key);
+      await checkIn.click();
+      assert.equal(await focusDate(), openingDate);
+      assert.equal(await drawer.locator('[data-date][aria-pressed=true]').count(), 0);
+      await checkIn.click();
+    }
+    await checkIn.click();
+    assert.equal(await drawer.locator('.mbm-month:visible').textContent(), 'March 2027');
+    await drawer.locator('[data-month-step="-1"]:visible').click();
+    assert.equal(await drawer.locator('.mbm-month:visible').textContent(), 'February 2027');
+    await drawer.locator('[data-date="2027-02-25"]:visible').click();
+    await checkOut.click();
+    assert.equal(await focusDate(), '2027-02-26');
+    assert.equal(await drawer.locator('[data-date="2027-02-25"]:visible').isDisabled(), true);
+    await page.keyboard.press('Enter');
+    await drawer.locator('[type=submit]:visible').click();
+    assert.deepEqual(await searches(), [['00000000-1111-2222-3333-444444444445', '2027-02-25', '2027-02-26']]);
+    console.log('PASS MBM reopening month, hotel switching, earlier dates and checkout limits');
+
+    await load('/dining/' + restaurant + '?mbm-demo=1', null, {
+      restaurantHours: { start: '09:30', end: '10:30' },
+    });
+    await page.click('#book');
+    const timeOptions = () => drawer.locator('[name=time] option').evaluateAll(options => options.map(option => option.value));
+    assert.deepEqual(await timeOptions(), ['', '09:30', '10:00', '10:30']);
+    const customDay = await pick('date');
+    await drawer.locator('[name=time]').evaluate(field => {
+      field.add(new Option('11:00', '11:00'));
+      field.value = '11:00';
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      field.form.requestSubmit();
+    });
+    assert.equal(await drawer.locator('[type=submit]:visible').isDisabled(), true);
+    assert.equal(await service.isVisible(), false);
+    await drawer.locator('[name=time]').selectOption('10:30');
+    await drawer.locator('[type=submit]:visible').click();
+    const customLink = new URL(await service.locator('[data-sevenrooms-continue]').getAttribute('href'));
+    assert.equal(customLink.searchParams.get('start_time'), '10:30');
+    assert.equal(customLink.searchParams.get('date'), customDay);
+    await service.locator('[data-close]').click();
+    console.log('PASS MBM configured restaurant hours and SevenRooms time validation');
+
     await load('/dining/' + restaurant + '?mbm-demo=1');
     for (const consent of [false, true]) {
       await page.evaluate((value) => (window.granted = value), consent);
       await page.click('#book');
+      const times = await timeOptions();
+      assert.deepEqual([times.length, times[1], times.at(-1)], [34, '07:00', '23:00']);
       assert.equal(await drawer.locator('[name=restaurant]:visible').inputValue(), restaurant);
       assert.equal(await drawer.locator('[name=hotel]').inputValue(), 'ericeira');
       const date = await pick('date');
