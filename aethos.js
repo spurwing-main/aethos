@@ -6596,12 +6596,12 @@ function main() {
 			    const pageVenue = kind === "dining" ? dining.get(restaurantKey) : null;
 			    const boundDestination = ["destination", "room", "dining"].includes(kind) ? byDestination.get(destinationKey) : null;
 			    const pageDestination = boundDestination ?? (pageVenue ? byDestination.get(pageVenue.destinationKey) : null);
-			    const defaultRestaurant = pageVenue?.destinationKey === pageDestination?.key ? pageVenue?.key ?? "" : "";
+			    const diningPageRestaurant = pageVenue?.destinationKey === pageDestination?.key ? pageVenue?.key ?? "" : "";
 			    const defaultHotel = hotels.has(pageDestination?.key) ? pageDestination.key : "";
 			    const orderedDestinations = locations.filter((destination) => destination !== pageDestination);
 			    if (pageDestination)
 			      orderedDestinations.unshift(pageDestination);
-			    return { hotels, dining, orderedDestinations, pageDestination, defaultRestaurant, defaultHotel, defaultTab: kind === "dining" ? 1 : 0 };
+			    return { hotels, dining, orderedDestinations, pageDestination, diningPageRestaurant, defaultHotel, defaultTab: kind === "dining" ? 1 : 0 };
 			  }
 			  function contactInfo(value) {
 			    if (!textValue(value))
@@ -6715,10 +6715,15 @@ function main() {
 			    for (const venue of data.dining.values()) {
 			      labelCounts.set(venue.label, (labelCounts.get(venue.label) ?? 0) + 1);
 			    }
+			    const approvedDining = new Set([...data.dining.values()].filter((venue) => venue.mode === "booking-enabled" && textValue(venue.sevenRoomsUrl) && validateDiningUrl(venue)).map((venue) => venue.key));
+			    const mainRestaurants = new Map();
 			    for (const destination of data.orderedDestinations) {
 			      const venues = [...data.dining.values()].filter((venue) => venue.destinationKey === destination.key).sort(byOrder);
 			      if (!venues.length)
 			        continue;
+			      const candidates = venues.length === 1 ? venues : venues.filter((venue) => venue.isMain);
+			      if (candidates.length === 1 && approvedDining.has(candidates[0].key))
+			        mainRestaurants.set(destination.key, candidates[0].key);
 			      const group = document.createElement("optgroup");
 			      group.label = destination.label;
 			      for (const venue of venues) {
@@ -6728,7 +6733,9 @@ function main() {
 			      }
 			      dining.fields.restaurant.append(group);
 			    }
-			    const approvedDining = new Set([...data.dining.values()].filter((venue) => venue.mode === "booking-enabled" && textValue(venue.sevenRoomsUrl) && validateDiningUrl(venue)).map((venue) => venue.key));
+			    const defaultRestaurant = catalogue.context?.kind === "dining"
+			      ? data.diningPageRestaurant
+			      : mainRestaurants.get(data.pageDestination?.key) ?? "";
 			    let values = {};
 			    let activeTab;
 			    let opener;
@@ -6914,6 +6921,7 @@ function main() {
 			        calendars[activeTab].close();
 			    });
 			    stay.fields.hotel.addEventListener("change", () => {
+			      dining.fields.restaurant.value = mainRestaurants.get(stay.fields.hotel.value) ?? "";
 			      const minimum = earliestCheckIn(data.hotels.get(stay.fields.hotel.value));
 			      if (values.checkIn && values.checkIn < minimum) {
 			        values.checkIn = null;
@@ -6947,7 +6955,7 @@ function main() {
 			        forms.forEach((form) => form.reset());
 			        values = {};
 			        stay.fields.hotel.value = data.defaultHotel;
-			        dining.fields.restaurant.value = data.defaultRestaurant;
+			        dining.fields.restaurant.value = defaultRestaurant;
 			        activate(data.defaultTab);
 			        refresh();
 			        opener = trigger;
@@ -7534,6 +7542,7 @@ function main() {
 			    })), restaurants.map((row) => ({
 			      ...common(row),
 			      destinationKey: row.dataset.destinationKey,
+			      isMain: row.dataset.mbmMainRestaurant === "true",
 			      mode: modes.get(row.dataset.mode?.trim().toLowerCase()),
 			      sevenRoomsUrl: row.dataset.sevenroomsUrl ?? null
 			    })), approved);
