@@ -7444,12 +7444,21 @@ function main() {
 			    const value = row.dataset.order?.trim();
 			    return value && Number.isFinite(Number(value)) ? Number(value) : null;
 			  }
+			  var cmsMonthNames = [
+			    "January", "February", "March", "April", "May", "June",
+			    "July", "August", "September", "October", "November", "December"
+			  ];
 			  function readReopeningDate(value) {
-			    const [date, timestamp] = (value?.trim() ?? "").split("T");
-			    if (timestamp !== undefined && !Number.isFinite(Date.parse(value)))
+			    const text = value?.trim() ?? "";
+			    const [date, timestamp] = text.split("T");
+			    if (timestamp !== undefined && !Number.isFinite(Date.parse(text)))
 			      return null;
+			    const formatted = /^([A-Za-z]+) (\d{1,2}), (\d{4})$/.exec(text);
+			    const key = formatted
+			      ? `${formatted[3]}-${pad(cmsMonthNames.indexOf(formatted[1]) + 1)}-${pad(formatted[2])}`
+			      : date;
 			    // Use the CMS calendar date in the guest's calendar without shifting it across time zones.
-			    const local = localCalendarDate(date);
+			    const local = localCalendarDate(key);
 			    return local ? addDays(local, 0) : null;
 			  }
 			  function projectCatalogue(destinations, restaurants, approved) {
